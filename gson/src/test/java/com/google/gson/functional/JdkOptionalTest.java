@@ -231,12 +231,12 @@ public final class JdkOptionalTest {
         new TypeAdapter<Double>() {
           @Override
           public Double read(JsonReader in) throws IOException {
-            return in.nextDouble() - 1;
+            throw new AssertionError("should not be called");
           }
 
           @Override
           public void write(JsonWriter out, Double value) throws IOException {
-            out.value(value + 1);
+            throw new AssertionError("should not be called");
           }
         };
     Gson boxedCustomGson =
