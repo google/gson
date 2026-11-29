@@ -16,6 +16,7 @@
 package com.google.gson.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static java.util.stream.Collectors.toList;
 
 import java.io.ByteArrayInputStream;
@@ -25,6 +26,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.Test;
 
@@ -62,5 +64,37 @@ public class LazilyParsedNumberTest {
     ObjectInputStream objIn = new ObjectInputStream(new ByteArrayInputStream(out.toByteArray()));
     Number deserialized = (Number) objIn.readObject();
     assertThat(deserialized).isEqualTo(new BigDecimal("123"));
+  }
+
+  @Test
+  public void testIsValidJsonNumberMatchesRfc8259Regex() {
+    Pattern rfc8259Pattern =
+        Pattern.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?");
+
+    String[] prefixes = {"", "-", "+", "--", " "};
+    String[] intParts = {"", "0", "00", "01", "1", "9", "10", "9876543210", "/", ":", "\u0660"};
+    String[] fracParts = {"", ".", ".0", ".05", ".99", "..1", "./", ".:", ".\u0660"};
+    String[] expParts = {
+      "", "e", "E", "e+", "E-", "e0", "E00", "e+1", "E-99", "e+-1", "e1.0", "e/", "e:", "e\u0660"
+    };
+    String[] suffixes = {"", " ", "a", ".", "e1"};
+
+    // Use nested loops rather than @TestParameterInjector because expanding ~35,000 combinations
+    // into individual JUnit test cases adds ~9s of test-runner overhead (vs. <10ms for the loops).
+    for (String prefix : prefixes) {
+      for (String intPart : intParts) {
+        for (String fracPart : fracParts) {
+          for (String expPart : expParts) {
+            for (String suffix : suffixes) {
+              String candidate = prefix + intPart + fracPart + expPart + suffix;
+              boolean expected = rfc8259Pattern.matcher(candidate).matches();
+              assertWithMessage("isValidJsonNumber(\"%s\")", candidate)
+                  .that(LazilyParsedNumber.isValidJsonNumber(candidate))
+                  .isEqualTo(expected);
+            }
+          }
+        }
+      }
+    }
   }
 }

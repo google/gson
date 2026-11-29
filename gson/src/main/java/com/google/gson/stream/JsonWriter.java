@@ -160,6 +160,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * @since 1.6
  */
 public class JsonWriter implements Closeable, Flushable {
+
   /*
    * From RFC 8259, "All Unicode characters may be placed within the
    * quotation marks except for the characters that must be escaped:
