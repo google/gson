@@ -170,11 +170,14 @@ public class ToNumberPolicyFunctionalTest {
 
     // Whatever the default Gson reads into a Number field it can also write back
     assertThrows(
-        JsonSyntaxException.class, () -> gson.fromJson("{\"value\":\"NaN\"}", NumberFieldHolder.class));
+        JsonSyntaxException.class,
+        () -> gson.fromJson("{\"value\":\"NaN\"}", NumberFieldHolder.class));
     assertThrows(
-        JsonSyntaxException.class, () -> gson.fromJson("{\"value\":\"abc\"}", NumberFieldHolder.class));
+        JsonSyntaxException.class,
+        () -> gson.fromJson("{\"value\":\"abc\"}", NumberFieldHolder.class));
     assertThrows(
-        JsonSyntaxException.class, () -> gson.fromJson("{\"value\":\" 7\"}", NumberFieldHolder.class));
+        JsonSyntaxException.class,
+        () -> gson.fromJson("{\"value\":\" 7\"}", NumberFieldHolder.class));
   }
 
   private static class NumberFieldHolder {
