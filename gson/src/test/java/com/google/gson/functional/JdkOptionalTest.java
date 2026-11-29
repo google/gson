@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import static org.junit.Assert.assertThrows;
 import org.junit.Test;
 
 public final class JdkOptionalTest {
@@ -172,6 +173,33 @@ public final class JdkOptionalTest {
     // verify that it can be deserialized again
     assertThat(lenientGson.fromJson("{\"isPresent\":false,\"value\":NaN}", OptionalDouble.class))
         .isEqualTo(OptionalDouble.empty());
+  }
+
+  @Test
+  public void testOptionalDoubleSpecialValuesRejectedByDefault() {
+    IllegalArgumentException e =
+        assertThrows(
+            IllegalArgumentException.class, () -> gson.toJson(OptionalDouble.of(Double.NaN)));
+    assertThat(e)
+        .hasMessageThat()
+        .contains("NaN is not a valid double value as per JSON specification");
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> gson.toJson(OptionalDouble.of(Double.POSITIVE_INFINITY)));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> gson.toJson(OptionalDouble.of(Double.NEGATIVE_INFINITY)));
+  }
+
+  @Test
+  public void testOptionalDoubleSpecialValuesWhenEnabled() {
+    Gson specialValuesGson = new GsonBuilder().serializeSpecialFloatingPointValues().create();
+    assertThat(specialValuesGson.toJson(OptionalDouble.of(Double.NaN)))
+        .isEqualTo("{\"isPresent\":true,\"value\":NaN}");
+    assertThat(specialValuesGson.toJson(OptionalDouble.of(Double.POSITIVE_INFINITY)))
+        .isEqualTo("{\"isPresent\":true,\"value\":Infinity}");
+    assertThat(specialValuesGson.toJson(OptionalDouble.of(Double.NEGATIVE_INFINITY)))
+        .isEqualTo("{\"isPresent\":true,\"value\":-Infinity}");
   }
 
   @Test
