@@ -212,7 +212,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         };
 
     private static TypeAdapter<OffsetDateTime> offsetDateTime(Gson gson) {
-      TypeAdapter<LocalDateTime> localDateTimeAdapter = localDateTime(gson);
+      TypeAdapter<LocalDateTime> localDateTimeAdapter = gson.getAdapter(LocalDateTime.class);
       TypeAdapter<ZoneOffset> zoneOffsetAdapter = gson.getAdapter(ZoneOffset.class);
       return new TypeAdapter<OffsetDateTime>() {
         @Override
@@ -386,7 +386,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         }.nullSafe();
 
     private static TypeAdapter<ZonedDateTime> zonedDateTime(Gson gson) {
-      TypeAdapter<LocalDateTime> localDateTimeAdapter = localDateTime(gson);
+      TypeAdapter<LocalDateTime> localDateTimeAdapter = gson.getAdapter(LocalDateTime.class);
       TypeAdapter<ZoneOffset> zoneOffsetAdapter = gson.getAdapter(ZoneOffset.class);
       TypeAdapter<ZoneId> zoneIdAdapter = gson.getAdapter(ZoneId.class);
       return new TypeAdapter<ZonedDateTime>() {
