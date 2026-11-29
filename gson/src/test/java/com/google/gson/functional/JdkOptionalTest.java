@@ -200,6 +200,77 @@ public final class JdkOptionalTest {
         .isEqualTo("{\"isPresent\":true,\"value\":Infinity}");
     assertThat(specialValuesGson.toJson(OptionalDouble.of(Double.NEGATIVE_INFINITY)))
         .isEqualTo("{\"isPresent\":true,\"value\":-Infinity}");
+    Gson lenientSpecialValuesGson =
+        new GsonBuilder()
+            .serializeSpecialFloatingPointValues()
+            .setStrictness(Strictness.LENIENT)
+            .create();
+    assertThat(
+            lenientSpecialValuesGson.fromJson(
+                specialValuesGson.toJson(OptionalDouble.of(Double.NaN)), OptionalDouble.class))
+        .isEqualTo(OptionalDouble.of(Double.NaN));
+    assertThat(
+            lenientSpecialValuesGson.fromJson(
+                specialValuesGson.toJson(OptionalDouble.of(Double.POSITIVE_INFINITY)),
+                OptionalDouble.class))
+        .isEqualTo(OptionalDouble.of(Double.POSITIVE_INFINITY));
+    assertThat(
+            lenientSpecialValuesGson.fromJson(
+                specialValuesGson.toJson(OptionalDouble.of(Double.NEGATIVE_INFINITY)),
+                OptionalDouble.class))
+        .isEqualTo(OptionalDouble.of(Double.NEGATIVE_INFINITY));
+  }
+
+  @Test
+  public void testOptionalDoubleWithCustomBoxedDoubleAdapter() {
+    // OptionalDouble reads and writes through the Gson-configured double.class adapter,
+    // mirroring what ReflectiveTypeAdapterFactory does for a primitive double field. A custom
+    // adapter registered only for Double.class therefore does not apply, just as it does not
+    // apply to double fields or double[] elements.
+    TypeAdapter<Double> customAdapter =
+        new TypeAdapter<Double>() {
+          @Override
+          public Double read(JsonReader in) throws IOException {
+            return in.nextDouble() - 1;
+          }
+
+          @Override
+          public void write(JsonWriter out, Double value) throws IOException {
+            out.value(value + 1);
+          }
+        };
+    Gson boxedCustomGson =
+        new GsonBuilder().registerTypeAdapter(Double.class, customAdapter).create();
+    assertThat(boxedCustomGson.toJson(OptionalDouble.of(41.0)))
+        .isEqualTo("{\"isPresent\":true,\"value\":41.0}");
+    assertThat(
+            boxedCustomGson.fromJson("{\"isPresent\":true,\"value\":41.0}", OptionalDouble.class))
+        .isEqualTo(OptionalDouble.of(41.0));
+  }
+
+  @Test
+  public void testOptionalDoubleWithCustomPrimitiveDoubleAdapter() {
+    // A custom adapter registered for double.class applies to reading and writing symmetrically.
+    TypeAdapter<Double> customAdapter =
+        new TypeAdapter<Double>() {
+          @Override
+          public Double read(JsonReader in) throws IOException {
+            return in.nextDouble() - 1;
+          }
+
+          @Override
+          public void write(JsonWriter out, Double value) throws IOException {
+            out.value(value + 1);
+          }
+        };
+    Gson primitiveCustomGson =
+        new GsonBuilder().registerTypeAdapter(double.class, customAdapter).create();
+    assertThat(primitiveCustomGson.toJson(OptionalDouble.of(41.0)))
+        .isEqualTo("{\"isPresent\":true,\"value\":42.0}");
+    assertThat(
+            primitiveCustomGson.fromJson(
+                "{\"isPresent\":true,\"value\":42.0}", OptionalDouble.class))
+        .isEqualTo(OptionalDouble.of(41.0));
   }
 
   @Test

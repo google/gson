@@ -62,7 +62,10 @@ final class JdkOptionalTypeAdapters {
           } else if (rawType == OptionalLong.class) {
             adapter = OPTIONAL_LONG;
           } else if (rawType == OptionalDouble.class) {
-            adapter = new OptionalDoubleAdapter(gson.getAdapter(Double.class)).nullSafe();
+            // Use the adapter for primitive double, mirroring what
+            // ReflectiveTypeAdapterFactory uses for a double field and what is used
+            // for the elements of a double[] array.
+            adapter = new OptionalDoubleAdapter(gson.getAdapter(double.class)).nullSafe();
           }
           // Safe because adapter matches rawType
           @SuppressWarnings("unchecked")
@@ -196,7 +199,12 @@ final class JdkOptionalTypeAdapters {
             isPresent = in.nextBoolean();
             break;
           case "value":
-            value = in.nextDouble();
+            // Delegate to the same Gson-configured adapter used for writing, so that
+            // round-trips stay symmetric when custom double adapters are registered.
+            Double readValue = doubleAdapter.read(in);
+            if (readValue != null) {
+              value = readValue;
+            }
             break;
           default:
             in.skipValue();
@@ -212,9 +220,9 @@ final class JdkOptionalTypeAdapters {
       out.name("isPresent");
       out.value(value.isPresent());
       out.name("value");
-      // Delegate to the Gson-configured Double adapter, so that NaN and Infinity are rejected
-      // by default as they are for plain double values, and are only written when
-      // serializeSpecialFloatingPointValues() is enabled.
+      // Delegate to the Gson-configured primitive double adapter, so that NaN and Infinity are
+      // rejected by default as they are for plain double values, and are only written when
+      // serializeSpecialFloatingPointValues() is enabled. Reading delegates to the same adapter.
       // Note: in OpenJDK, OptionalDouble.EMPTY has value = Double.NaN; writing 0.0 when empty
       // avoids that failure.
       doubleAdapter.write(out, value.orElse(0));
