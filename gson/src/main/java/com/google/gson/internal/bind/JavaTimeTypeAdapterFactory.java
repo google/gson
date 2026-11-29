@@ -26,6 +26,7 @@ import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -94,8 +95,29 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
    */
   @IgnoreAndroidApiLevelRequirement // access to `java.time`; guarded by package name check above
   private static class Impl {
+    @IgnoreAndroidApiLevelRequirement
+    private abstract static class JavaTimeIntegerFieldsTypeAdapter<T>
+        extends IntegerFieldsTypeAdapter<T> {
+      private final String typeName;
+
+      JavaTimeIntegerFieldsTypeAdapter(Class<T> type, String... fields) {
+        super(fields);
+        this.typeName = type.getSimpleName();
+      }
+
+      @Override
+      public T read(JsonReader in) throws IOException {
+        try {
+          return super.read(in);
+        } catch (DateTimeException | ArithmeticException e) {
+          throw new JsonSyntaxException(
+              "Invalid " + typeName + " value; at path " + in.getPreviousPath(), e);
+        }
+      }
+    }
+
     private static final TypeAdapter<Duration> DURATION =
-        new IntegerFieldsTypeAdapter<Duration>("seconds", "nanos") {
+        new JavaTimeIntegerFieldsTypeAdapter<Duration>(Duration.class, "seconds", "nanos") {
           @Override
           Duration create(long[] values) {
             return Duration.ofSeconds(values[0], values[1]);
@@ -109,7 +131,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         };
 
     private static final TypeAdapter<Instant> INSTANT =
-        new IntegerFieldsTypeAdapter<Instant>("seconds", "nanos") {
+        new JavaTimeIntegerFieldsTypeAdapter<Instant>(Instant.class, "seconds", "nanos") {
           @Override
           Instant create(long[] values) {
             return Instant.ofEpochSecond(values[0], values[1]);
@@ -123,7 +145,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         };
 
     private static final TypeAdapter<LocalDate> LOCAL_DATE =
-        new IntegerFieldsTypeAdapter<LocalDate>("year", "month", "day") {
+        new JavaTimeIntegerFieldsTypeAdapter<LocalDate>(LocalDate.class, "year", "month", "day") {
           @Override
           LocalDate create(long[] values) {
             return LocalDate.of(
@@ -139,7 +161,8 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         };
 
     private static final TypeAdapter<LocalTime> LOCAL_TIME =
-        new IntegerFieldsTypeAdapter<LocalTime>("hour", "minute", "second", "nano") {
+        new JavaTimeIntegerFieldsTypeAdapter<LocalTime>(
+            LocalTime.class, "hour", "minute", "second", "nano") {
           @Override
           LocalTime create(long[] values) {
             return LocalTime.of(
@@ -199,7 +222,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
     }
 
     private static final TypeAdapter<MonthDay> MONTH_DAY =
-        new IntegerFieldsTypeAdapter<MonthDay>("month", "day") {
+        new JavaTimeIntegerFieldsTypeAdapter<MonthDay>(MonthDay.class, "month", "day") {
           @Override
           MonthDay create(long[] values) {
             return MonthDay.of(toIntExact(values[0]), toIntExact(values[1]));
@@ -294,7 +317,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
     }
 
     private static final TypeAdapter<Period> PERIOD =
-        new IntegerFieldsTypeAdapter<Period>("years", "months", "days") {
+        new JavaTimeIntegerFieldsTypeAdapter<Period>(Period.class, "years", "months", "days") {
           @Override
           Period create(long[] values) {
             return Period.of(toIntExact(values[0]), toIntExact(values[1]), toIntExact(values[2]));
@@ -307,7 +330,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         };
 
     private static final TypeAdapter<Year> YEAR =
-        new IntegerFieldsTypeAdapter<Year>("year") {
+        new JavaTimeIntegerFieldsTypeAdapter<Year>(Year.class, "year") {
           @Override
           Year create(long[] values) {
             return Year.of(toIntExact(values[0]));
@@ -320,7 +343,7 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
         };
 
     private static final TypeAdapter<YearMonth> YEAR_MONTH =
-        new IntegerFieldsTypeAdapter<YearMonth>("year", "month") {
+        new JavaTimeIntegerFieldsTypeAdapter<YearMonth>(YearMonth.class, "year", "month") {
           @Override
           YearMonth create(long[] values) {
             return YearMonth.of(toIntExact(values[0]), toIntExact(values[1]));
@@ -359,14 +382,18 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
               }
             }
             in.endObject();
-            if (id != null) {
-              return ZoneId.of(id);
-            } else if (totalSeconds != null) {
-              return ZoneOffset.ofTotalSeconds(totalSeconds);
-            } else {
+            try {
+              if (id != null) {
+                return ZoneId.of(id);
+              } else if (totalSeconds != null) {
+                return ZoneOffset.ofTotalSeconds(totalSeconds);
+              }
+            } catch (DateTimeException e) {
               throw new JsonSyntaxException(
-                  "Missing id or totalSeconds field; at path " + in.getPreviousPath());
+                  "Invalid ZoneId value; at path " + in.getPreviousPath(), e);
             }
+            throw new JsonSyntaxException(
+                "Missing id or totalSeconds field; at path " + in.getPreviousPath());
           }
 
           @Override
@@ -414,10 +441,15 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
             }
           }
           in.endObject();
-          return ZonedDateTime.ofInstant(
-              requireNonNullField(localDateTime, "dateTime", in),
-              requireNonNullField(zoneOffset, "offset", in),
-              requireNonNullField(zoneId, "zone", in));
+          LocalDateTime nonNullDateTime = requireNonNullField(localDateTime, "dateTime", in);
+          ZoneOffset nonNullOffset = requireNonNullField(zoneOffset, "offset", in);
+          ZoneId nonNullZone = requireNonNullField(zoneId, "zone", in);
+          try {
+            return ZonedDateTime.ofInstant(nonNullDateTime, nonNullOffset, nonNullZone);
+          } catch (DateTimeException e) {
+            throw new JsonSyntaxException(
+                "Invalid ZonedDateTime value; at path " + in.getPreviousPath(), e);
+          }
         }
 
         @Override
