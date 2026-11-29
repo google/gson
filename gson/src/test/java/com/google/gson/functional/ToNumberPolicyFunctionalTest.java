@@ -21,6 +21,7 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.ToNumberPolicy;
 import com.google.gson.ToNumberStrategy;
 import com.google.gson.internal.LazilyParsedNumber;
@@ -144,5 +145,39 @@ public class ToNumberPolicyFunctionalTest {
         assertThrows(
             UnsupportedOperationException.class, () -> gson.fromJson("[null, 10, 20, 30]", type2));
     assertThat(e).isSameInstanceAs(customException);
+  }
+
+  @Test
+  public void testDefaultRejectsNonNumericStringsForNumber() {
+    Gson gson = new Gson();
+    // Quoted strings which are valid JSON numbers keep working
+    assertThat(gson.fromJson("\"10\"", Number.class)).isEqualTo(new LazilyParsedNumber("10"));
+    assertThat(gson.fromJson("\"-1.5e2\"", Number.class))
+        .isEqualTo(new LazilyParsedNumber("-1.5e2"));
+
+    // Strings which cannot be written back as JSON numbers are rejected on read
+    assertThrows(JsonSyntaxException.class, () -> gson.fromJson("\"abc\"", Number.class));
+    assertThrows(JsonSyntaxException.class, () -> gson.fromJson("\" 7\"", Number.class));
+    assertThrows(JsonSyntaxException.class, () -> gson.fromJson("\"NaN\"", Number.class));
+  }
+
+  @Test
+  public void testDefaultNumberFieldRoundTrip() {
+    Gson gson = new Gson();
+    NumberFieldHolder holder = gson.fromJson("{\"value\":\"10\"}", NumberFieldHolder.class);
+    assertThat(holder.value.doubleValue()).isEqualTo(10.0);
+    assertThat(gson.toJson(holder)).isEqualTo("{\"value\":10}");
+
+    // Whatever the default Gson reads into a Number field it can also write back
+    assertThrows(
+        JsonSyntaxException.class, () -> gson.fromJson("{\"value\":\"NaN\"}", NumberFieldHolder.class));
+    assertThrows(
+        JsonSyntaxException.class, () -> gson.fromJson("{\"value\":\"abc\"}", NumberFieldHolder.class));
+    assertThrows(
+        JsonSyntaxException.class, () -> gson.fromJson("{\"value\":\" 7\"}", NumberFieldHolder.class));
+  }
+
+  private static class NumberFieldHolder {
+    Number value;
   }
 }

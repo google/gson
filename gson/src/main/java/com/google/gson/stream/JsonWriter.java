@@ -27,6 +27,7 @@ import static com.google.gson.stream.JsonScope.NONEMPTY_OBJECT;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.FormattingStyle;
 import com.google.gson.Strictness;
+import com.google.gson.internal.NumberLimits;
 import java.io.Closeable;
 import java.io.Flushable;
 import java.io.IOException;
@@ -741,62 +742,7 @@ public class JsonWriter implements Closeable, Flushable {
    * the grammar {@code -?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?}.
    */
   static boolean isValidJsonNumber(String s) {
-    int length = s.length();
-    int i = s.startsWith("-") ? 1 : 0;
-    if (i == length) {
-      return false;
-    }
-
-    // Integer part: 0 | [1-9][0-9]*
-    char c = s.charAt(i);
-    if (c == '0') {
-      i++;
-    } else if (c >= '1' && c <= '9') {
-      while (++i < length && isAsciiDigit(s.charAt(i))) {}
-    } else {
-      return false;
-    }
-
-    if (i == length) {
-      return true;
-    }
-
-    // Optional fraction part: \.[0-9]+
-    c = s.charAt(i);
-    if (c == '.') {
-      if (++i == length || !isAsciiDigit(s.charAt(i))) {
-        return false;
-      }
-      while (++i < length && isAsciiDigit(s.charAt(i))) {}
-      if (i == length) {
-        return true;
-      }
-      c = s.charAt(i);
-    }
-
-    // Optional exponent part: [eE][-+]?[0-9]+
-    if (c == 'e' || c == 'E') {
-      if (++i == length) {
-        return false;
-      }
-      c = s.charAt(i);
-      if (c == '+' || c == '-') {
-        if (++i == length) {
-          return false;
-        }
-        c = s.charAt(i);
-      }
-      if (!isAsciiDigit(c)) {
-        return false;
-      }
-      while (++i < length && isAsciiDigit(s.charAt(i))) {}
-    }
-
-    return i == length;
-  }
-
-  private static boolean isAsciiDigit(char c) {
-    return c >= '0' && c <= '9';
+    return NumberLimits.isValidJsonNumber(s);
   }
 
   private void string(String value) throws IOException {

@@ -19,6 +19,7 @@ package com.google.gson;
 import com.google.gson.internal.LazilyParsedNumber;
 import com.google.gson.internal.NumberLimits;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -53,7 +54,16 @@ public enum ToNumberPolicy implements ToNumberStrategy {
   LAZILY_PARSED_NUMBER {
     @Override
     public Number readNumber(JsonReader in) throws IOException {
-      return new LazilyParsedNumber(in.nextString());
+      JsonToken peeked = in.peek();
+      String value = in.nextString();
+      // A string token was quoted in the JSON; reject it if it could not be written back as a
+      // JSON number later. NUMBER tokens are already restricted to valid JSON numbers by the
+      // JsonReader, so they can keep the current lazy path.
+      if (peeked == JsonToken.STRING && !NumberLimits.isValidJsonNumber(value)) {
+        throw new JsonSyntaxException(
+            "Cannot parse '" + value + "' as Number; at path " + in.getPreviousPath());
+      }
+      return new LazilyParsedNumber(value);
     }
   },
 
