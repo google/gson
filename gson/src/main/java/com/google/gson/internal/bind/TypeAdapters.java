@@ -16,8 +16,6 @@
 
 package com.google.gson.internal.bind;
 
-import static java.lang.Math.toIntExact;
-
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonSyntaxException;
@@ -858,8 +856,26 @@ public final class TypeAdapters {
     }
 
     /**
-     * On deserialization: Creates an object from the integer values. Subclasses should use {@link
-     * Math#toIntExact(long)} and similar if necessary to prevent silent truncation.
+     * Returns the value at the given index, throwing an exception if it exceeds the {@code int}
+     * value range.
+     */
+    int intValue(long[] values, int index) throws ArithmeticException {
+      long longValue = values[index];
+      int intValue = (int) longValue;
+
+      if (intValue == longValue) {
+        return intValue;
+      } else {
+        throw new ArithmeticException(
+            "Invalid int value for field '" + fields.get(index) + "': " + longValue);
+      }
+    }
+
+    /**
+     * On deserialization: Creates an object from the integer values. If subclasses need a number
+     * type smaller than {@code long} they should use {@link #intValue(long[], int)} or similar (and
+     * wrap the {@link ArithmeticException} in a {@link JsonSyntaxException}) to prevent silent
+     * truncation.
      *
      * <p>Values have the same order as the field names provided to the {@linkplain
      * #IntegerFieldsTypeAdapter(String[]) constructor}.
@@ -918,19 +934,19 @@ public final class TypeAdapters {
         @Override
         Calendar create(long[] values) {
           return new GregorianCalendar(
-              toIntExact(values[0]),
-              toIntExact(values[1]),
-              toIntExact(values[2]),
-              toIntExact(values[3]),
-              toIntExact(values[4]),
-              toIntExact(values[5]));
+              intValue(values, 0),
+              intValue(values, 1),
+              intValue(values, 2),
+              intValue(values, 3),
+              intValue(values, 4),
+              intValue(values, 5));
         }
 
         @Override
         public Calendar read(JsonReader in) throws IOException {
           try {
             return super.read(in);
-          } catch (ArithmeticException e) { // handle exception from `toIntExact`
+          } catch (ArithmeticException e) { // handle exception from `intValue`
             throw new JsonSyntaxException(
                 "Invalid GregorianCalendar value; at path " + in.getPreviousPath(), e);
           }

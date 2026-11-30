@@ -579,6 +579,10 @@ public class DefaultTypeAdaptersTest {
         assertThrows(JsonSyntaxException.class, () -> gson.fromJson(json, GregorianCalendar.class));
     assertThat(e).hasMessageThat().isEqualTo("Invalid GregorianCalendar value; at path $");
     assertThat(e).hasCauseThat().isInstanceOf(ArithmeticException.class);
+    assertThat(e)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("Invalid int value for field 'year': 2147483648");
   }
 
   /** Uses {@link GsonBuilder#setDateFormat(int, int)} */
