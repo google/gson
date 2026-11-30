@@ -927,6 +927,16 @@ public final class TypeAdapters {
         }
 
         @Override
+        public Calendar read(JsonReader in) throws IOException {
+          try {
+            return super.read(in);
+          } catch (ArithmeticException e) { // handle exception from `toIntExact`
+            throw new JsonSyntaxException(
+                "Invalid GregorianCalendar value; at path " + in.getPreviousPath(), e);
+          }
+        }
+
+        @Override
         long[] integerValues(Calendar calendar) {
           return new long[] {
             calendar.get(Calendar.YEAR),
