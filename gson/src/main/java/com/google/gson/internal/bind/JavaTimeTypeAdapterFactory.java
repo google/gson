@@ -441,11 +441,11 @@ final class JavaTimeTypeAdapterFactory implements TypeAdapterFactory {
             }
           }
           in.endObject();
-          LocalDateTime nonNullDateTime = requireNonNullField(localDateTime, "dateTime", in);
-          ZoneOffset nonNullOffset = requireNonNullField(zoneOffset, "offset", in);
-          ZoneId nonNullZone = requireNonNullField(zoneId, "zone", in);
           try {
-            return ZonedDateTime.ofInstant(nonNullDateTime, nonNullOffset, nonNullZone);
+            return ZonedDateTime.ofInstant(
+                requireNonNullField(localDateTime, "dateTime", in),
+                requireNonNullField(zoneOffset, "offset", in),
+                requireNonNullField(zoneId, "zone", in));
           } catch (DateTimeException e) {
             throw new JsonSyntaxException(
                 "Invalid ZonedDateTime value; at path " + in.getPreviousPath(), e);

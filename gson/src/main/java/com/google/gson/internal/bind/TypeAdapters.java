@@ -859,7 +859,8 @@ public final class TypeAdapters {
 
     /**
      * On deserialization: Creates an object from the integer values. Subclasses should use {@link
-     * Math#toIntExact(long)} and similar if necessary to prevent silent truncation.
+     * Math#toIntExact(long)} (and wrap the thrown {@link ArithmeticException} in {@link
+     * JsonSyntaxException}) and similar if necessary to prevent silent truncation.
      *
      * <p>Values have the same order as the field names provided to the {@linkplain
      * #IntegerFieldsTypeAdapter(String[]) constructor}.
