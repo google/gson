@@ -67,9 +67,10 @@ public class JsonElementTypeAdapter extends TypeAdapter<JsonElement> {
         // uses NUMBER if the value is any `Number` implementation
         if (in.getClass() == JsonReader.class) {
           if (JsonReaderInternalAccess.INSTANCE.isPeekedLong(in)) {
-            long value = in.nextLong();
-            boolean fitsInt = value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
-            return new JsonPrimitive(fitsInt ? (Number) (int) value : (Number) value);
+            long longValue = in.nextLong();
+            int intValue = (int) longValue;
+            boolean fitsInt = intValue == longValue;
+            return new JsonPrimitive(fitsInt ? (Number) intValue : (Number) longValue);
           }
           // Note: Don't try `JsonReader#nextDouble()` because it might be lossy
 
