@@ -161,8 +161,9 @@ public class JsonPrimitiveTest {
 
   @Test
   public void testBigDecimalNumericConversion() {
-    JsonPrimitive json = new JsonPrimitive(new BigDecimal(10));
-    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(10));
+    BigDecimal bigDecimal = new BigDecimal(10);
+    JsonPrimitive json = new JsonPrimitive(bigDecimal);
+    assertThat(json.getAsBigDecimal()).isSameInstanceAs(bigDecimal);
 
     json = new JsonPrimitive(10);
     assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(10));
@@ -176,11 +177,13 @@ public class JsonPrimitiveTest {
 
   @Test
   public void testBigIntegerNumericConversion() {
-    JsonPrimitive json = new JsonPrimitive(BigInteger.valueOf(10));
-    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+    BigInteger bigInteger = BigInteger.valueOf(10);
+    JsonPrimitive json = new JsonPrimitive(bigInteger);
+    assertThat(json.getAsBigInteger()).isSameInstanceAs(bigInteger);
 
-    json = new JsonPrimitive(new BigInteger(Long.MAX_VALUE + "0"));
-    assertThat(json.getAsBigInteger()).isEqualTo(new BigInteger(Long.MAX_VALUE + "0"));
+    bigInteger = new BigInteger(Long.MAX_VALUE + "0");
+    json = new JsonPrimitive(bigInteger);
+    assertThat(json.getAsBigInteger()).isSameInstanceAs(bigInteger);
 
     json = new JsonPrimitive(10);
     assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));

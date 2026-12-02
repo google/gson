@@ -86,6 +86,18 @@ public class NumberLimitsTest {
     assertThat(new JsonPrimitive(new BigDecimal("1e9999")).getAsBigInteger())
         .isEqualTo(new BigDecimal("1e9999").toBigIntegerExact());
 
+    // BigInteger to BigDecimal does not enforce limits currently
+    assertThat(new JsonPrimitive(new BigInteger("1".repeat(MAX_LENGTH + 10))).getAsBigDecimal())
+        .isEqualTo(new BigDecimal("1".repeat(MAX_LENGTH + 10)));
+
+    // BigInteger to BigInteger and BigDecimal to BigDecimal are not restricted by limits
+    BigInteger bigInteger = new BigInteger("1".repeat(MAX_LENGTH + 10));
+    assertThat(new JsonPrimitive(bigInteger).getAsBigInteger()).isSameInstanceAs(bigInteger);
+    BigDecimal bigDecimal = new BigDecimal("1".repeat(MAX_LENGTH + 10));
+    assertThat(new JsonPrimitive(bigDecimal).getAsBigDecimal()).isSameInstanceAs(bigDecimal);
+    bigDecimal = new BigDecimal("1e100000");
+    assertThat(new JsonPrimitive(bigDecimal).getAsBigDecimal()).isSameInstanceAs(bigDecimal);
+
     JsonPrimitive number1 = new JsonPrimitive("1".repeat(MAX_LENGTH + 1));
     NumberFormatException e =
         assertThrows(NumberFormatException.class, () -> number1.getAsBigDecimal());

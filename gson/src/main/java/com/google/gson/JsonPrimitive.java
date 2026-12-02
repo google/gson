@@ -208,7 +208,7 @@ public final class JsonPrimitive extends JsonElement {
       return (BigDecimal) value;
     }
     if (value instanceof BigInteger) {
-      return new BigDecimal((BigInteger) value);
+      return NumberLimits.bigDecimalFromBigInteger((BigInteger) value);
     }
     if (isIntegralLong()) {
       return NumberLimits.bigDecimalFromLong(getAsNumber().longValue());

@@ -45,13 +45,17 @@ public final class NumberLimits {
     return decimal;
   }
 
-  static {
-    // Sanity check, ensuring that max length check is never needed for `long`
-    assert Long.toString(Long.MIN_VALUE).length() < MAX_NUMBER_STRING_LENGTH
-        : "long needs number limits check";
+  public static BigDecimal bigDecimalFromLong(long value) {
+    // Don't apply limits; `long` is way smaller than current limits
+    // And even if limits were lower and `long` value would reach it, the user had already obtained
+    // that `long` value, so rejecting it now would be inconsistent
+    return new BigDecimal(value);
   }
 
-  public static BigDecimal bigDecimalFromLong(long value) {
+  public static BigDecimal bigDecimalFromBigInteger(BigInteger value) {
+    // Don't apply limits here; conversion from BigInteger to BigDecimal is from denial-of-service
+    // perspective not as problematic, and if the user already obtained a huge BigInteger it is
+    // inconsistent to reject it now
     return new BigDecimal(value);
   }
 
@@ -61,10 +65,15 @@ public final class NumberLimits {
   }
 
   public static BigInteger bigIntegerFromLong(long value) {
+    // Don't apply limits; `long` is way smaller than current limits
+    // And even if limits were lower and `long` value would reach it, the user had already obtained
+    // that `long` value, so rejecting it now would be inconsistent
     return BigInteger.valueOf(value);
   }
 
   public static BigInteger bigIntegerFromBigDecimal(BigDecimal value) throws NumberFormatException {
+    // Check limits; BigDecimal with huge exponent is cheap but conversion to BigInteger can be
+    // expensive
     checkBigDecimal(value, null);
 
     try {
