@@ -160,6 +160,51 @@ public class JsonPrimitiveTest {
   }
 
   @Test
+  public void testBigDecimalNumericConversion() {
+    JsonPrimitive json = new JsonPrimitive(new BigDecimal(10));
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(10));
+
+    json = new JsonPrimitive(10);
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(10));
+
+    json = new JsonPrimitive(1.2);
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal("1.2"));
+
+    json = new JsonPrimitive(new BigInteger(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(Long.MAX_VALUE + "0"));
+  }
+
+  @Test
+  public void testBigIntegerNumericConversion() {
+    JsonPrimitive json = new JsonPrimitive(BigInteger.valueOf(10));
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigInteger(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigInteger()).isEqualTo(new BigInteger(Long.MAX_VALUE + "0"));
+
+    json = new JsonPrimitive(10);
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal("10"));
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal("10.0"));
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigInteger()).isEqualTo(new BigInteger(Long.MAX_VALUE + "0"));
+
+    JsonPrimitive unsupportedDouble = new JsonPrimitive(1.0);
+    assertThrows(NumberFormatException.class, () -> unsupportedDouble.getAsBigInteger());
+
+    JsonPrimitive unsupportedBigDecimal = new JsonPrimitive(new BigDecimal("1.1"));
+    var e =
+        assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.1");
+    assertThat(e).hasCauseThat().isInstanceOf(ArithmeticException.class);
+  }
+
+  @Test
   public void testByteEqualsShort() {
     JsonPrimitive p1 = new JsonPrimitive((byte) 10);
     JsonPrimitive p2 = new JsonPrimitive((short) 10);

@@ -204,11 +204,16 @@ public final class JsonPrimitive extends JsonElement {
    */
   @Override
   public BigDecimal getAsBigDecimal() {
-    return value instanceof BigDecimal
-        ? (BigDecimal) value
-        : isIntegral(this)
-            ? NumberLimits.bigDecimalFromLong(getAsNumber().longValue())
-            : NumberLimits.parseBigDecimal(getAsString());
+    if (value instanceof BigDecimal) {
+      return (BigDecimal) value;
+    }
+    if (value instanceof BigInteger) {
+      return new BigDecimal((BigInteger) value);
+    }
+    if (isIntegralLong(this)) {
+      return NumberLimits.bigDecimalFromLong(getAsNumber().longValue());
+    }
+    return NumberLimits.parseBigDecimal(getAsString());
   }
 
   /**
@@ -216,11 +221,23 @@ public final class JsonPrimitive extends JsonElement {
    */
   @Override
   public BigInteger getAsBigInteger() {
-    return value instanceof BigInteger
-        ? (BigInteger) value
-        : isIntegral(this)
-            ? NumberLimits.bigIntegerFromLong(getAsNumber().longValue())
-            : NumberLimits.parseBigInteger(getAsString());
+    if (value instanceof BigInteger) {
+      return (BigInteger) value;
+    }
+    if (value instanceof BigDecimal) {
+      try {
+        return ((BigDecimal) value).toBigIntegerExact();
+      } catch (ArithmeticException e) {
+        NumberFormatException numberFormatException =
+            new NumberFormatException("Invalid BigInteger: " + value);
+        numberFormatException.initCause(e);
+        throw numberFormatException;
+      }
+    }
+    if (isIntegralLong(this)) {
+      return NumberLimits.bigIntegerFromLong(getAsNumber().longValue());
+    }
+    return NumberLimits.parseBigInteger(getAsString());
   }
 
   /**
@@ -367,19 +384,26 @@ public final class JsonPrimitive extends JsonElement {
   }
 
   /**
-   * Returns true if the specified number is an integral type (Long, Integer, Short, Byte,
-   * BigInteger)
+   * Returns true if the JSON value is a number of integral type and can be losslessly converted to {@code
+   * long}.
    */
-  private static boolean isIntegral(JsonPrimitive primitive) {
+  private static boolean isIntegralLong(JsonPrimitive primitive) {
     if (primitive.value instanceof Number) {
       Number number = (Number) primitive.value;
-      return number instanceof BigInteger
-          || number instanceof Long
+      return number instanceof Long
           || number instanceof Integer
           || number instanceof Short
           || number instanceof Byte;
     }
     return false;
+  }
+
+  /**
+   * Returns true if the JSON value is a number which {@link #isIntegralLong(JsonPrimitive)} or is of
+   * type {@link BigInteger}.
+   */
+  private static boolean isIntegral(JsonPrimitive primitive) {
+    return isIntegralLong(primitive) || (primitive.value instanceof BigInteger);
   }
 
   /**
