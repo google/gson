@@ -202,6 +202,7 @@ public final class TypeAdapters {
           try {
             intValue = in.nextInt();
           } catch (NumberFormatException e) {
+            // Don't need custom message; exception from JsonReader contains enough details
             throw new JsonSyntaxException(e);
           }
           // Allow up to 255 to support unsigned values
@@ -239,6 +240,7 @@ public final class TypeAdapters {
           try {
             intValue = in.nextInt();
           } catch (NumberFormatException e) {
+            // Don't need custom message; exception from JsonReader contains enough details
             throw new JsonSyntaxException(e);
           }
           // Allow up to 65535 to support unsigned values
@@ -275,6 +277,7 @@ public final class TypeAdapters {
           try {
             return in.nextInt();
           } catch (NumberFormatException e) {
+            // Don't need custom message; exception from JsonReader contains enough details
             throw new JsonSyntaxException(e);
           }
         }
@@ -300,6 +303,7 @@ public final class TypeAdapters {
           try {
             return new AtomicInteger(in.nextInt());
           } catch (NumberFormatException e) {
+            // Don't need custom message; exception from JsonReader contains enough details
             throw new JsonSyntaxException(e);
           }
         }
@@ -354,6 +358,7 @@ public final class TypeAdapters {
               int integer = in.nextInt();
               list.add(integer);
             } catch (NumberFormatException e) {
+              // Don't need custom message; exception from JsonReader contains enough details
               throw new JsonSyntaxException(e);
             }
           }
@@ -425,6 +430,7 @@ public final class TypeAdapters {
           try {
             return in.nextLong();
           } catch (NumberFormatException e) {
+            // Don't need custom message; exception from JsonReader contains enough details
             throw new JsonSyntaxException(e);
           }
         }

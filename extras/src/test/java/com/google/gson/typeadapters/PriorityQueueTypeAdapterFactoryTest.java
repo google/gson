@@ -34,8 +34,7 @@ import java.util.PriorityQueue;
 import org.junit.Test;
 
 public class PriorityQueueTypeAdapterFactoryTest {
-  private static final TypeToken<PriorityQueue<Integer>> QUEUE_TYPE =
-      new TypeToken<PriorityQueue<Integer>>() {};
+  private static final TypeToken<PriorityQueue<Integer>> QUEUE_TYPE = new TypeToken<>() {};
 
   private final Gson gson =
       new GsonBuilder().registerTypeAdapterFactory(new PriorityQueueTypeAdapterFactory()).create();
@@ -63,8 +62,7 @@ public class PriorityQueueTypeAdapterFactoryTest {
 
   @Test
   public void testQueueWithWildcardUpperBound() {
-    TypeToken<List<? extends PriorityQueue<Integer>>> type =
-        new TypeToken<List<? extends PriorityQueue<Integer>>>() {};
+    TypeToken<List<? extends PriorityQueue<Integer>>> type = new TypeToken<>() {};
     List<? extends PriorityQueue<Integer>> queues = gson.fromJson("[[3,1,2]]", type);
 
     PriorityQueue<Integer> queue = queues.get(0);
@@ -107,9 +105,9 @@ public class PriorityQueueTypeAdapterFactoryTest {
 
   @Test
   public void testParameterizedElementAdapter() {
-    TypeToken<Box<String>> boxType = new TypeToken<Box<String>>() {};
+    TypeToken<Box<String>> boxType = new TypeToken<>() {};
     TypeAdapter<Box<String>> boxAdapter =
-        new TypeAdapter<Box<String>>() {
+        new TypeAdapter<>() {
           @Override
           public Box<String> read(JsonReader in) throws IOException {
             return new Box<>(in.nextString().substring("box:".length()));
@@ -125,8 +123,7 @@ public class PriorityQueueTypeAdapterFactoryTest {
             .registerTypeAdapter(boxType.getType(), boxAdapter)
             .registerTypeAdapterFactory(new PriorityQueueTypeAdapterFactory())
             .create();
-    TypeToken<PriorityQueue<Box<String>>> queueType =
-        new TypeToken<PriorityQueue<Box<String>>>() {};
+    TypeToken<PriorityQueue<Box<String>>> queueType = new TypeToken<>() {};
     PriorityQueue<Box<String>> queue = new PriorityQueue<>();
     queue.add(new Box<>("b"));
     queue.add(new Box<>("a"));
@@ -140,10 +137,10 @@ public class PriorityQueueTypeAdapterFactoryTest {
 
   @Test
   public void testListAdapterUsedInBothDirections() {
-    TypeToken<List<Integer>> listType = new TypeToken<List<Integer>>() {};
+    TypeToken<List<Integer>> listType = new TypeToken<>() {};
     TypeAdapter<List<Integer>> delegate = new Gson().getAdapter(listType);
     TypeAdapter<List<Integer>> listAdapter =
-        new TypeAdapter<List<Integer>>() {
+        new TypeAdapter<>() {
           @Override
           public List<Integer> read(JsonReader in) throws IOException {
             in.beginObject();
@@ -179,14 +176,20 @@ public class PriorityQueueTypeAdapterFactoryTest {
   @Test
   public void testNullElementsRejected() {
     var e = assertThrows(JsonSyntaxException.class, () -> gson.fromJson("[null]", QUEUE_TYPE));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo("PriorityQueue elements must be non-null and mutually comparable; at path $");
     assertThat(e).hasCauseThat().isInstanceOf(NullPointerException.class);
   }
 
   @Test
   public void testNonComparableElementsRejected() {
-    TypeToken<PriorityQueue<Object>> queueType = new TypeToken<PriorityQueue<Object>>() {};
+    TypeToken<PriorityQueue<Object>> queueType = new TypeToken<>() {};
     for (String json : List.of("[{}]", "[{},{}]")) {
       var e = assertThrows(JsonSyntaxException.class, () -> gson.fromJson(json, queueType));
+      assertThat(e)
+          .hasMessageThat()
+          .isEqualTo("PriorityQueue elements must be non-null and mutually comparable; at path $");
       assertThat(e).hasCauseThat().isInstanceOf(ClassCastException.class);
     }
   }
