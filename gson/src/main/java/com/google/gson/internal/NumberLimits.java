@@ -18,20 +18,37 @@ public final class NumberLimits {
     }
   }
 
+  private static final int MAX_DECIMAL_SCALE = 10_000;
+
+  static {
+    assert new BigDecimal(BigInteger.ONE, -MAX_DECIMAL_SCALE)
+                .toBigIntegerExact()
+                .toString()
+                .length()
+            <= MAX_NUMBER_STRING_LENGTH + 1
+        : "decimal scale limit exceeds number string limit";
+  }
+
+  private static void checkBigDecimal(BigDecimal bigDecimal, String numberStrNullable) {
+    // Cast to long to avoid issues with abs when value is Integer.MIN_VALUE
+    if (Math.abs((long) bigDecimal.scale()) >= MAX_DECIMAL_SCALE) {
+      throw new NumberFormatException(
+          "Number has unsupported scale: "
+              + (numberStrNullable != null ? numberStrNullable : bigDecimal));
+    }
+  }
+
   public static BigDecimal parseBigDecimal(String s) throws NumberFormatException {
     checkNumberStringLength(s);
     BigDecimal decimal = new BigDecimal(s);
-
-    // Cast to long to avoid issues with abs when value is Integer.MIN_VALUE
-    if (Math.abs((long) decimal.scale()) >= 10_000) {
-      throw new NumberFormatException("Number has unsupported scale: " + s);
-    }
+    checkBigDecimal(decimal, s);
     return decimal;
   }
 
   static {
     // Sanity check, ensuring that max length check is never needed for `long`
-    assert Long.toString(Long.MIN_VALUE).length() < MAX_NUMBER_STRING_LENGTH;
+    assert Long.toString(Long.MIN_VALUE).length() < MAX_NUMBER_STRING_LENGTH
+        : "long needs number limits check";
   }
 
   public static BigDecimal bigDecimalFromLong(long value) {
@@ -45,5 +62,18 @@ public final class NumberLimits {
 
   public static BigInteger bigIntegerFromLong(long value) {
     return BigInteger.valueOf(value);
+  }
+
+  public static BigInteger bigIntegerFromBigDecimal(BigDecimal value) throws NumberFormatException {
+    checkBigDecimal(value, null);
+
+    try {
+      return value.toBigIntegerExact();
+    } catch (ArithmeticException e) {
+      NumberFormatException numberFormatException =
+          new NumberFormatException("Invalid BigInteger: " + value);
+      numberFormatException.initCause(e);
+      throw numberFormatException;
+    }
   }
 }

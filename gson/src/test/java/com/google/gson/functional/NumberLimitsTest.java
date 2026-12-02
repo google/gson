@@ -83,6 +83,8 @@ public class NumberLimitsTest {
         .isEqualTo(new BigDecimal("1".repeat(MAX_LENGTH)));
     assertThat(new JsonPrimitive("1e9999").getAsBigDecimal()).isEqualTo(new BigDecimal("1e9999"));
     assertThat(new JsonPrimitive("1e-9999").getAsBigDecimal()).isEqualTo(new BigDecimal("1e-9999"));
+    assertThat(new JsonPrimitive(new BigDecimal("1e9999")).getAsBigInteger())
+        .isEqualTo(new BigDecimal("1e9999").toBigIntegerExact());
 
     JsonPrimitive number1 = new JsonPrimitive("1".repeat(MAX_LENGTH + 1));
     NumberFormatException e =
@@ -107,6 +109,14 @@ public class NumberLimitsTest {
     assertThat(e)
         .hasMessageThat()
         .isEqualTo("Number string too large: 111111111111111111111111111111...");
+
+    JsonPrimitive number5 = new JsonPrimitive(new BigDecimal("1e10000"));
+    e = assertThrows(NumberFormatException.class, () -> number5.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Number has unsupported scale: 1E+10000");
+
+    JsonPrimitive number6 = new JsonPrimitive(new BigDecimal("1e-10000"));
+    e = assertThrows(NumberFormatException.class, () -> number6.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Number has unsupported scale: 1E-10000");
   }
 
   @Test

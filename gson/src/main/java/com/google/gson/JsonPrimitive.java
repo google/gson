@@ -225,14 +225,7 @@ public final class JsonPrimitive extends JsonElement {
       return (BigInteger) value;
     }
     if (value instanceof BigDecimal) {
-      try {
-        return ((BigDecimal) value).toBigIntegerExact();
-      } catch (ArithmeticException e) {
-        NumberFormatException numberFormatException =
-            new NumberFormatException("Invalid BigInteger: " + value);
-        numberFormatException.initCause(e);
-        throw numberFormatException;
-      }
+      return NumberLimits.bigIntegerFromBigDecimal((BigDecimal) value);
     }
     if (isIntegralLong()) {
       return NumberLimits.bigIntegerFromLong(getAsNumber().longValue());
