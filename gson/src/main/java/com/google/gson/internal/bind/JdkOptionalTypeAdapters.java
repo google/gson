@@ -62,7 +62,10 @@ final class JdkOptionalTypeAdapters {
           } else if (rawType == OptionalLong.class) {
             adapter = OPTIONAL_LONG;
           } else if (rawType == OptionalDouble.class) {
-            adapter = OPTIONAL_DOUBLE;
+            // Use the adapter for primitive double, mirroring what
+            // ReflectiveTypeAdapterFactory uses for a double field and what is used
+            // for the elements of a double[] array.
+            adapter = new OptionalDoubleAdapter(gson.getAdapter(double.class)).nullSafe();
           }
           // Safe because adapter matches rawType
           @SuppressWarnings("unchecked")
@@ -177,41 +180,53 @@ final class JdkOptionalTypeAdapters {
         }
       }.nullSafe();
 
-  private static final TypeAdapter<OptionalDouble> OPTIONAL_DOUBLE =
-      new TypeAdapter<OptionalDouble>() {
-        @Override
-        public OptionalDouble read(JsonReader in) throws IOException {
-          boolean isPresent = false;
-          double value = 0;
-          in.beginObject();
-          while (in.hasNext()) {
-            String name = in.nextName();
-            switch (name) {
-              case "isPresent":
-                isPresent = in.nextBoolean();
-                break;
-              case "value":
-                value = in.nextDouble();
-                break;
-              default:
-                in.skipValue();
-            }
-          }
-          in.endObject();
-          return isPresent ? OptionalDouble.of(value) : OptionalDouble.empty();
-        }
+  private static final class OptionalDoubleAdapter extends TypeAdapter<OptionalDouble> {
+    private final TypeAdapter<Double> doubleAdapter;
 
-        @Override
-        public void write(JsonWriter out, OptionalDouble value) throws IOException {
-          out.beginObject();
-          out.name("isPresent");
-          out.value(value.isPresent());
-          out.name("value");
-          // Note: in OpenJDK, OptionalDouble.EMPTY has value = Double.NaN, which causes
-          // ReflectiveTypeAdapterFactory to fail unless serializeSpecialFloatingPointValues()
-          // is enabled. Writing 0.0 when empty avoids that failure.
-          out.value(value.orElse(0));
-          out.endObject();
+    OptionalDoubleAdapter(TypeAdapter<Double> doubleAdapter) {
+      this.doubleAdapter = doubleAdapter;
+    }
+
+    @Override
+    public OptionalDouble read(JsonReader in) throws IOException {
+      boolean isPresent = false;
+      double value = 0;
+      in.beginObject();
+      while (in.hasNext()) {
+        String name = in.nextName();
+        switch (name) {
+          case "isPresent":
+            isPresent = in.nextBoolean();
+            break;
+          case "value":
+            // Delegate to the same Gson-configured adapter used for writing, so that
+            // round-trips stay symmetric when custom double adapters are registered.
+            Double readValue = doubleAdapter.read(in);
+            if (readValue != null) {
+              value = readValue;
+            }
+            break;
+          default:
+            in.skipValue();
         }
-      }.nullSafe();
+      }
+      in.endObject();
+      return isPresent ? OptionalDouble.of(value) : OptionalDouble.empty();
+    }
+
+    @Override
+    public void write(JsonWriter out, OptionalDouble value) throws IOException {
+      out.beginObject();
+      out.name("isPresent");
+      out.value(value.isPresent());
+      out.name("value");
+      // Delegate to the Gson-configured primitive double adapter, so that NaN and Infinity are
+      // rejected by default as they are for plain double values, and are only written when
+      // serializeSpecialFloatingPointValues() is enabled. Reading delegates to the same adapter.
+      // Note: in OpenJDK, OptionalDouble.EMPTY has value = Double.NaN; writing 0.0 when empty
+      // avoids that failure.
+      doubleAdapter.write(out, value.orElse(0));
+      out.endObject();
+    }
+  }
 }
