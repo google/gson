@@ -204,9 +204,17 @@ public final class JsonPrimitive extends JsonElement {
    */
   @Override
   public BigDecimal getAsBigDecimal() {
-    return value instanceof BigDecimal
-        ? (BigDecimal) value
-        : NumberLimits.parseBigDecimal(getAsString());
+    if (value instanceof BigDecimal) {
+      return (BigDecimal) value;
+    }
+    if (value instanceof BigInteger) {
+      // Creating BigDecimal from BigInteger is cheap, no need for `NumberLimits` check
+      return new BigDecimal((BigInteger) value);
+    }
+    if (isIntegralLong()) {
+      return BigDecimal.valueOf(getAsNumber().longValue());
+    }
+    return NumberLimits.parseBigDecimal(getAsString());
   }
 
   /**
@@ -214,11 +222,24 @@ public final class JsonPrimitive extends JsonElement {
    */
   @Override
   public BigInteger getAsBigInteger() {
-    return value instanceof BigInteger
-        ? (BigInteger) value
-        : isIntegral(this)
-            ? BigInteger.valueOf(this.getAsNumber().longValue())
-            : NumberLimits.parseBigInteger(this.getAsString());
+    if (value instanceof BigInteger) {
+      return (BigInteger) value;
+    }
+    if (value instanceof BigDecimal) {
+      BigDecimal bigDecimal = (BigDecimal) value;
+      // Only support BigDecimal values which are integers; reject all other ones
+      // They would be rejected when parsing BigInteger from `this.getAsString()` either way
+      if (bigDecimal.scale() == 0) {
+        // `BigDecimal#unscaledValue()` is cheap, no need for `NumberLimits` check
+        return bigDecimal.unscaledValue();
+      } else {
+        throw new NumberFormatException("Invalid BigInteger: " + bigDecimal);
+      }
+    }
+    if (isIntegralLong()) {
+      return BigInteger.valueOf(getAsNumber().longValue());
+    }
+    return NumberLimits.parseBigInteger(getAsString());
   }
 
   /**
@@ -292,7 +313,7 @@ public final class JsonPrimitive extends JsonElement {
     // parsed number 42 through the floating-point comparison), so a branch hashing anything other
     // than the double value would give equal primitives different hash codes, see
     // https://github.com/google/gson/issues/992
-    if (isIntegral(this)) {
+    if (isIntegral()) {
       // equals compares two integral primitives by their BigInteger values or long values;
       // primitives equal under either comparison also have the same double value, so the
       // double-based hash is consistent with this branch of equals. It is also consistent with
@@ -340,13 +361,13 @@ public final class JsonPrimitive extends JsonElement {
     if (value == null) {
       return other.value == null;
     }
-    if (isIntegral(this) && isIntegral(other)) {
+    if (this.isIntegral() && other.isIntegral()) {
       return (this.value instanceof BigInteger || other.value instanceof BigInteger)
           ? this.getAsBigInteger().equals(other.getAsBigInteger())
           : this.getAsNumber().longValue() == other.getAsNumber().longValue();
     }
     if (value instanceof Number && other.value instanceof Number) {
-      if (isDecimal(this) && isDecimal(other)) {
+      if (this.isDecimal() && other.isDecimal()) {
         // Uses compareTo to ignore scale of values, e.g. `0` and `0.00` should be considered equal
         try {
           return this.getAsBigDecimal().compareTo(other.getAsBigDecimal()) == 0;
@@ -365,14 +386,13 @@ public final class JsonPrimitive extends JsonElement {
   }
 
   /**
-   * Returns true if the specified number is an integral type (Long, Integer, Short, Byte,
-   * BigInteger)
+   * Returns true if this JSON value is a number of integral type and can be losslessly converted to
+   * {@code long}.
    */
-  private static boolean isIntegral(JsonPrimitive primitive) {
-    if (primitive.value instanceof Number) {
-      Number number = (Number) primitive.value;
-      return number instanceof BigInteger
-          || number instanceof Long
+  private boolean isIntegralLong() {
+    if (value instanceof Number) {
+      Number number = (Number) value;
+      return number instanceof Long
           || number instanceof Integer
           || number instanceof Short
           || number instanceof Byte;
@@ -381,10 +401,18 @@ public final class JsonPrimitive extends JsonElement {
   }
 
   /**
-   * Returns true if the specified number is a {@link BigDecimal} or a {@link LazilyParsedNumber}
-   * (the type of numbers parsed from JSON), whose decimal value can be compared exactly.
+   * Returns true if this JSON value is a number which {@link #isIntegralLong()} or is of type
+   * {@link BigInteger}.
    */
-  private static boolean isDecimal(JsonPrimitive primitive) {
-    return primitive.value instanceof BigDecimal || primitive.value instanceof LazilyParsedNumber;
+  private boolean isIntegral() {
+    return isIntegralLong() || (value instanceof BigInteger);
+  }
+
+  /**
+   * Returns true if this JSON value is a {@link BigDecimal} or a {@link LazilyParsedNumber} (the
+   * type of numbers parsed from JSON), whose decimal value can be compared exactly.
+   */
+  private boolean isDecimal() {
+    return value instanceof BigDecimal || value instanceof LazilyParsedNumber;
   }
 }

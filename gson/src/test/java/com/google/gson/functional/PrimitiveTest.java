@@ -414,8 +414,12 @@ public class PrimitiveTest {
 
   @Test
   public void testBigDecimalDeserialization() {
-    BigDecimal target = new BigDecimal("-122.0e-21");
-    String json = "-122.0e-21";
+    String json = "10";
+    BigDecimal target = new BigDecimal(json);
+    assertThat(gson.fromJson(json, BigDecimal.class)).isEqualTo(target);
+
+    json = "-122.0e-21";
+    target = new BigDecimal(json);
     assertThat(gson.fromJson(json, BigDecimal.class)).isEqualTo(target);
   }
 

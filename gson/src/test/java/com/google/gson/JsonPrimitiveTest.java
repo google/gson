@@ -160,6 +160,56 @@ public class JsonPrimitiveTest {
   }
 
   @Test
+  public void testBigDecimalNumericConversion() {
+    BigDecimal bigDecimal = new BigDecimal(10);
+    JsonPrimitive json = new JsonPrimitive(bigDecimal);
+    assertThat(json.getAsBigDecimal()).isSameInstanceAs(bigDecimal);
+
+    json = new JsonPrimitive(10);
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(10));
+
+    json = new JsonPrimitive(1.2);
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal("1.2"));
+
+    json = new JsonPrimitive(new BigInteger(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(Long.MAX_VALUE + "0"));
+  }
+
+  @Test
+  public void testBigIntegerNumericConversion() {
+    BigInteger bigInteger = BigInteger.valueOf(10);
+    JsonPrimitive json = new JsonPrimitive(bigInteger);
+    assertThat(json.getAsBigInteger()).isSameInstanceAs(bigInteger);
+
+    bigInteger = new BigInteger(Long.MAX_VALUE + "0");
+    json = new JsonPrimitive(bigInteger);
+    assertThat(json.getAsBigInteger()).isSameInstanceAs(bigInteger);
+
+    json = new JsonPrimitive(10);
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal("10"));
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigInteger()).isEqualTo(new BigInteger(Long.MAX_VALUE + "0"));
+
+    JsonPrimitive unsupportedDouble = new JsonPrimitive(1.0);
+    assertThrows(NumberFormatException.class, () -> unsupportedDouble.getAsBigInteger());
+
+    JsonPrimitive unsupportedBigDecimal1 = new JsonPrimitive(new BigDecimal("1.1"));
+    var e =
+        assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal1.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.1");
+
+    // Any non-integer BigDecimal (scale != 0) is rejected, even if it could be losslessly converted
+    // to BigInteger
+    JsonPrimitive unsupportedBigDecimal2 = new JsonPrimitive(new BigDecimal("1.0"));
+    e = assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal2.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.0");
+  }
+
+  @Test
   public void testByteEqualsShort() {
     JsonPrimitive p1 = new JsonPrimitive((byte) 10);
     JsonPrimitive p2 = new JsonPrimitive((short) 10);
