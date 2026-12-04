@@ -219,7 +219,7 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
         if (matcher.matches()) {
           int shift = Integer.parseInt(matcher.group(1)) * 32;
           int mask = in.nextInt();
-          presenceBitmask = presenceBitmask.or(BigInteger.valueOf(mask).shiftLeft(shift));
+          presenceBitmask = presenceBitmask.or(BigInteger.valueOf(Integer.toUnsignedLong(mask)).shiftLeft(shift));
         } else {
           if (fieldName.endsWith("_")) {
             fieldName = fieldName.substring(0, fieldName.length() - 1);
