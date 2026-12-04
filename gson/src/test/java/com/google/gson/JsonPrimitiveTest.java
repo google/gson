@@ -191,20 +191,22 @@ public class JsonPrimitiveTest {
     json = new JsonPrimitive(new BigDecimal("10"));
     assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
 
-    json = new JsonPrimitive(new BigDecimal("10.0"));
-    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
-
     json = new JsonPrimitive(new BigDecimal(Long.MAX_VALUE + "0"));
     assertThat(json.getAsBigInteger()).isEqualTo(new BigInteger(Long.MAX_VALUE + "0"));
 
     JsonPrimitive unsupportedDouble = new JsonPrimitive(1.0);
     assertThrows(NumberFormatException.class, () -> unsupportedDouble.getAsBigInteger());
 
-    JsonPrimitive unsupportedBigDecimal = new JsonPrimitive(new BigDecimal("1.1"));
+    JsonPrimitive unsupportedBigDecimal1 = new JsonPrimitive(new BigDecimal("1.1"));
     var e =
-        assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal.getAsBigInteger());
+        assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal1.getAsBigInteger());
     assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.1");
-    assertThat(e).hasCauseThat().isInstanceOf(ArithmeticException.class);
+
+    // Any non-integer BigDecimal (scale != 0) is rejected, even if it could be losslessly converted
+    // to BigInteger
+    JsonPrimitive unsupportedBigDecimal2 = new JsonPrimitive(new BigDecimal("1.0"));
+    e = assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal2.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.0");
   }
 
   @Test

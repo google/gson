@@ -208,10 +208,11 @@ public final class JsonPrimitive extends JsonElement {
       return (BigDecimal) value;
     }
     if (value instanceof BigInteger) {
-      return NumberLimits.bigDecimalFromBigInteger((BigInteger) value);
+      // Creating BigDecimal from BigInteger is cheap, no need for `NumberLimits` check
+      return new BigDecimal((BigInteger) value);
     }
     if (isIntegralLong()) {
-      return NumberLimits.bigDecimalFromLong(getAsNumber().longValue());
+      return BigDecimal.valueOf(getAsNumber().longValue());
     }
     return NumberLimits.parseBigDecimal(getAsString());
   }
@@ -225,10 +226,18 @@ public final class JsonPrimitive extends JsonElement {
       return (BigInteger) value;
     }
     if (value instanceof BigDecimal) {
-      return NumberLimits.bigIntegerFromBigDecimal((BigDecimal) value);
+      BigDecimal bigDecimal = (BigDecimal) value;
+      // Only support BigDecimal values which are integers; reject all other ones
+      // They would be rejected when parsing BigInteger from `this.getAsString()` either way
+      if (bigDecimal.scale() == 0) {
+        // `BigDecimal#unscaledValue()` is cheap, no need for `NumberLimits` check
+        return bigDecimal.unscaledValue();
+      } else {
+        throw new NumberFormatException("Invalid BigInteger: " + bigDecimal);
+      }
     }
     if (isIntegralLong()) {
-      return NumberLimits.bigIntegerFromLong(getAsNumber().longValue());
+      return BigInteger.valueOf(getAsNumber().longValue());
     }
     return NumberLimits.parseBigInteger(getAsString());
   }

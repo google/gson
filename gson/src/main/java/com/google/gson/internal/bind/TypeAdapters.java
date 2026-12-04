@@ -602,7 +602,7 @@ public final class TypeAdapters {
             return null;
           }
           if (peeked == JsonToken.NUMBER && JsonReaderInternalAccess.INSTANCE.isPeekedLong(in)) {
-            return NumberLimits.bigDecimalFromLong(in.nextLong());
+            return BigDecimal.valueOf(in.nextLong());
           }
 
           String s = in.nextString();
@@ -633,7 +633,7 @@ public final class TypeAdapters {
             return null;
           }
           if (peeked == JsonToken.NUMBER && JsonReaderInternalAccess.INSTANCE.isPeekedLong(in)) {
-            return NumberLimits.bigIntegerFromLong(in.nextLong());
+            return BigInteger.valueOf(in.nextLong());
           }
 
           String s = in.nextString();

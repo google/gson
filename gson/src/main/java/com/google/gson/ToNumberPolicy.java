@@ -137,7 +137,7 @@ public enum ToNumberPolicy implements ToNumberStrategy {
     @Override
     public BigDecimal readNumber(JsonReader in) throws IOException {
       if (in.peek() == JsonToken.NUMBER && JsonReaderInternalAccess.INSTANCE.isPeekedLong(in)) {
-        return NumberLimits.bigDecimalFromLong(in.nextLong());
+        return BigDecimal.valueOf(in.nextLong());
       }
 
       String value = in.nextString();
