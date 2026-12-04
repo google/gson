@@ -84,16 +84,13 @@ public final class PriorityQueueTypeAdapterFactory implements TypeAdapterFactory
         return null;
       }
       try {
-        // Add elements individually so even a single element must be comparable,
-        // constructor `PriorityQueue(Collection)` does not check this.
-        PriorityQueue<Object> queue = new PriorityQueue<>(Math.max(1, elements.size()));
+        // Add elements individually so even a singleton must be comparable.
+        PriorityQueue<Object> queue = new PriorityQueue<>();
         queue.addAll(elements);
         return queue;
       } catch (NullPointerException | ClassCastException e) {
         throw new JsonSyntaxException(
-            "PriorityQueue elements must be non-null and mutually comparable; at path "
-                + in.getPreviousPath(),
-            e);
+            "PriorityQueue elements must be non-null and mutually comparable", e);
       }
     }
 
