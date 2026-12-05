@@ -166,6 +166,40 @@ public class JavaTimeTest {
   }
 
   @Test
+  public void testOffsetAndZonedDateTimeUseCustomLocalDateTimeAdapter() {
+    TypeAdapter<LocalDateTime> localDateTimeAdapter =
+        new TypeAdapter<>() {
+          @Override
+          public void write(JsonWriter out, LocalDateTime value) throws IOException {
+            out.value(value.toString());
+          }
+
+          @Override
+          public LocalDateTime read(JsonReader in) throws IOException {
+            return LocalDateTime.parse(in.nextString());
+          }
+        };
+    Gson customGson =
+        new GsonBuilder().registerTypeAdapter(LocalDateTime.class, localDateTimeAdapter).create();
+
+    LocalDateTime localDateTime = LocalDateTime.of(2021, 12, 2, 12, 34, 56, 789_012_345);
+    OffsetDateTime offsetDateTime = OffsetDateTime.of(localDateTime, ZoneOffset.UTC);
+    roundTrip(
+        customGson,
+        offsetDateTime,
+        OffsetDateTime.class,
+        "{\"dateTime\":\"2021-12-02T12:34:56.789012345\",\"offset\":{\"totalSeconds\":0}}");
+
+    ZonedDateTime zonedDateTime = ZonedDateTime.of(localDateTime, ZoneOffset.UTC);
+    roundTrip(
+        customGson,
+        zonedDateTime,
+        ZonedDateTime.class,
+        "{\"dateTime\":\"2021-12-02T12:34:56.789012345\","
+            + "\"offset\":{\"totalSeconds\":0},\"zone\":{\"totalSeconds\":0}}");
+  }
+
+  @Test
   public void testOffsetTime() {
     OffsetTime offsetTime = OffsetTime.of(LocalTime.of(12, 34, 56, 789_012_345), ZoneOffset.UTC);
     String json =
