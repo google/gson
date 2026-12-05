@@ -27,6 +27,7 @@ import static com.google.gson.stream.JsonScope.NONEMPTY_OBJECT;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.FormattingStyle;
 import com.google.gson.Strictness;
+import com.google.gson.internal.LazilyParsedNumber;
 import java.io.Closeable;
 import java.io.Flushable;
 import java.io.IOException;
@@ -640,9 +641,13 @@ public class JsonWriter implements Closeable, Flushable {
         if (strictness != Strictness.LENIENT) {
           throw new IllegalArgumentException("Numeric values must be finite, but was " + string);
         }
-      } else if (numberClass != Float.class
-          && numberClass != Double.class
-          && !isValidJsonNumber(string)) {
+      }
+      // Note: Non-finite Float and Double are already covered by string check above
+      else if (!(numberClass == Float.class
+          || numberClass == Double.class
+          || (numberClass == LazilyParsedNumber.class
+              && ((LazilyParsedNumber) value).isGuaranteedValidJsonNumber())
+          || isValidJsonNumber(string))) {
         throw new IllegalArgumentException(
             "String created by " + numberClass + " is not a valid JSON number: " + string);
       }
