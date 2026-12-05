@@ -17,17 +17,21 @@
 package com.google.gson;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson.FutureTypeAdapter;
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.internal.Excluder;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import com.google.gson.stream.MalformedJsonException;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.lang.reflect.Type;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -621,6 +625,158 @@ public final class GsonTest {
 
     CustomClass3 customClass3 = gson.fromJson("{}", CustomClass3.class);
     assertThat(customClass3.s).isEqualTo("custom-instance");
+  }
+
+  @Test
+  public void testFromJsonEmptyDocumentStrictness() {
+    String[][] emptyInputs = {
+      {"empty", ""},
+      {"space", " "},
+      {"whitespace", "\t\r\n"},
+      {"BOM", "\uFEFF"},
+    };
+    Gson strictGson = new GsonBuilder().setStrictness(Strictness.STRICT).create();
+    Gson defaultGson = new Gson();
+    Gson legacyStrictGson = new GsonBuilder().setStrictness(Strictness.LEGACY_STRICT).create();
+    Gson lenientGson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
+    TypeToken<Object> objectType = TypeToken.get(Object.class);
+
+    assertThat(strictGson.fromJson((String) null, Object.class)).isNull();
+
+    JsonSyntaxException jsonElementException =
+        assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson("", JsonElement.class));
+    assertThat(jsonElementException).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(jsonElementException)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("End of input at line 1 column 1 path $");
+
+    for (String[] entry : emptyInputs) {
+      String label = entry[0];
+      String input = entry[1];
+
+      JsonSyntaxException e1 =
+          assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson(input, Object.class));
+      assertWithMessage("case: %s", label).that(e1).hasCauseThat().isInstanceOf(EOFException.class);
+      assertWithMessage("case: %s", label)
+          .that(e1)
+          .hasCauseThat()
+          .hasMessageThat()
+          .startsWith("End of input at line ");
+
+      StringReader stringReader = new StringReader(input);
+      JsonSyntaxException e2 =
+          assertThrows(
+              JsonSyntaxException.class, () -> strictGson.fromJson(stringReader, Object.class));
+      assertWithMessage("case: %s", label).that(e2).hasCauseThat().isInstanceOf(EOFException.class);
+
+      JsonReader strictReader = new JsonReader(new StringReader(input));
+      strictReader.setStrictness(Strictness.STRICT);
+      JsonSyntaxException e3 =
+          assertThrows(
+              JsonSyntaxException.class, () -> defaultGson.fromJson(strictReader, objectType));
+      assertWithMessage("case: %s", label).that(e3).hasCauseThat().isInstanceOf(EOFException.class);
+      assertThat(strictReader.getStrictness()).isEqualTo(Strictness.STRICT);
+
+      JsonReader lenientReader = new JsonReader(new StringReader(input));
+      lenientReader.setStrictness(Strictness.LENIENT);
+      JsonSyntaxException e4 =
+          assertThrows(
+              JsonSyntaxException.class, () -> strictGson.fromJson(lenientReader, objectType));
+      assertWithMessage("case: %s", label).that(e4).hasCauseThat().isInstanceOf(EOFException.class);
+      assertThat(lenientReader.getStrictness()).isEqualTo(Strictness.LENIENT);
+
+      // Explicitly non-STRICT Gson overrides a STRICT JsonReader and returns null
+      JsonReader overriddenByLenient = new JsonReader(new StringReader(input));
+      overriddenByLenient.setStrictness(Strictness.STRICT);
+      assertWithMessage("case: %s", label)
+          .that(lenientGson.fromJson(overriddenByLenient, objectType))
+          .isNull();
+      assertThat(overriddenByLenient.getStrictness()).isEqualTo(Strictness.STRICT);
+
+      JsonReader overriddenByLegacy = new JsonReader(new StringReader(input));
+      overriddenByLegacy.setStrictness(Strictness.STRICT);
+      assertWithMessage("case: %s", label)
+          .that(legacyStrictGson.fromJson(overriddenByLegacy, objectType))
+          .isNull();
+      assertThat(overriddenByLegacy.getStrictness()).isEqualTo(Strictness.STRICT);
+
+      assertWithMessage("case: %s", label).that(defaultGson.fromJson(input, Object.class)).isNull();
+      assertWithMessage("case: %s", label)
+          .that(legacyStrictGson.fromJson(input, Object.class))
+          .isNull();
+      assertWithMessage("case: %s", label).that(lenientGson.fromJson(input, Object.class)).isNull();
+    }
+  }
+
+  @Test
+  public void testFromJsonTruncatedDocumentStrictness() throws IOException {
+    Gson defaultGson = new Gson();
+    TypeToken<Object> objectType = TypeToken.get(Object.class);
+
+    // In STRICT mode, truncated mid-document input throws instead of returning null
+    JsonReader strictReader = new JsonReader(new StringReader("["));
+    strictReader.setStrictness(Strictness.STRICT);
+    strictReader.beginArray();
+    JsonSyntaxException e =
+        assertThrows(
+            JsonSyntaxException.class, () -> defaultGson.fromJson(strictReader, objectType));
+    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(e)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("End of input at line 1 column 2 path $[0]");
+
+    // In non-STRICT mode, legacy behavior still returns null
+    JsonReader lenientReader = new JsonReader(new StringReader("["));
+    lenientReader.setStrictness(Strictness.LENIENT);
+    lenientReader.beginArray();
+    assertThat(defaultGson.fromJson(lenientReader, objectType)).isNull();
+  }
+
+  @Test
+  public void testTreeTypeAdapterEmptyDocumentStrict() {
+    Gson deserializerGson =
+        new GsonBuilder()
+            .registerTypeAdapter(
+                CustomClass1.class,
+                (JsonDeserializer<CustomClass1>) (json, typeOfT, context) -> new CustomClass1())
+            .create();
+    TypeAdapter<CustomClass1> adapter = deserializerGson.getAdapter(CustomClass1.class);
+    JsonReader emptyStrictReader = new JsonReader(new StringReader(""));
+    emptyStrictReader.setStrictness(Strictness.STRICT);
+    JsonSyntaxException e =
+        assertThrows(JsonSyntaxException.class, () -> adapter.read(emptyStrictReader));
+    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(e)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("End of input at line 1 column 1 path $");
+
+    TypeAdapter<NonNullSafeDeserialized> nonNullSafeAdapter =
+        new Gson().getAdapter(NonNullSafeDeserialized.class);
+    JsonReader nonNullSafeStrictReader = new JsonReader(new StringReader(""));
+    nonNullSafeStrictReader.setStrictness(Strictness.STRICT);
+    JsonSyntaxException e2 =
+        assertThrows(
+            JsonSyntaxException.class, () -> nonNullSafeAdapter.read(nonNullSafeStrictReader));
+    assertThat(e2).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(e2)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("End of input at line 1 column 1 path $");
+  }
+
+  @JsonAdapter(value = NonNullSafeDeserializer.class, nullSafe = false)
+  private static class NonNullSafeDeserialized {}
+
+  private static class NonNullSafeDeserializer
+      implements JsonDeserializer<NonNullSafeDeserialized> {
+    @Override
+    public NonNullSafeDeserialized deserialize(
+        JsonElement json, Type typeOfT, JsonDeserializationContext context) {
+      return new NonNullSafeDeserialized();
+    }
   }
 
   private static class CustomClass1 {}
