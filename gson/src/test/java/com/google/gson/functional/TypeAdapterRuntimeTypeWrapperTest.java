@@ -17,19 +17,27 @@
 package com.google.gson.functional;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonIOException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import com.google.gson.TypeAdapter;
+import com.google.gson.TypeAdapterFactory;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 
 public class TypeAdapterRuntimeTypeWrapperTest {
@@ -201,5 +209,123 @@ public class TypeAdapterRuntimeTypeWrapperTest {
     b.f = new CyclicSub(2);
     String json = new Gson().toJson(b);
     assertThat(json).isEqualTo("{\"f\":{\"i\":2}}");
+  }
+
+  /**
+   * The runtime class of the {@link WildcardType} instances created by the JDK's reflection APIs.
+   * It is an internal JDK class whose fields Gson cannot make accessible, see
+   * https://github.com/google/gson/issues/3122.
+   */
+  private static final String WILDCARD_TYPE_IMPL_CLASS_NAME =
+      "sun.reflect.generics.reflectiveObjects.WildcardTypeImpl";
+
+  /** A trivial adapter for {@link WildcardType} which never uses reflection. */
+  private static final TypeAdapter<WildcardType> WILDCARD_ADAPTER =
+      new TypeAdapter<WildcardType>() {
+        @Override
+        public void write(JsonWriter out, WildcardType value) throws IOException {
+          out.value(value == null ? null : value.getTypeName());
+        }
+
+        @Override
+        public WildcardType read(JsonReader in) throws IOException {
+          String ignored = in.nextString();
+          return null;
+        }
+      };
+
+  private static class WildcardTypeHolder {
+    @SuppressWarnings("unused")
+    List<? extends Number> field;
+  }
+
+  private static WildcardType createWildcardType() throws Exception {
+    ParameterizedType listOfWildcard =
+        (ParameterizedType) WildcardTypeHolder.class.getDeclaredField("field").getGenericType();
+    return (WildcardType) listOfWildcard.getActualTypeArguments()[0];
+  }
+
+  /**
+   * Registering an adapter for the declared type should also be sufficient to serialize values
+   * inside arrays, even when the runtime class is a JDK-internal class which Gson cannot reflect
+   * over. The reflective adapter for the runtime type is only the third preference and would be
+   * discarded anyway, so its creation failure must not escape. See
+   * https://github.com/google/gson/issues/3122.
+   */
+  @Test
+  public void testCustomAdapterForDeclaredTypeUsedForArrayElements() throws Exception {
+    WildcardType wildcard = createWildcardType();
+    assertThat(wildcard.getClass().getName()).isEqualTo(WILDCARD_TYPE_IMPL_CLASS_NAME);
+    Gson gson =
+        new GsonBuilder().registerTypeAdapter(WildcardType.class, WILDCARD_ADAPTER).create();
+
+    WildcardType[] array = new WildcardType[] {wildcard};
+    assertThat(gson.toJson(wildcard, WildcardType.class))
+        .isEqualTo("\"? extends java.lang.Number\"");
+    assertThat(gson.toJson(array, WildcardType[].class))
+        .isEqualTo("[\"? extends java.lang.Number\"]");
+  }
+
+  /**
+   * Same as {@code testCustomAdapterForDeclaredTypeUsedForArrayElements}, but for the elements of a
+   * collection. See https://github.com/google/gson/issues/3122.
+   */
+  @Test
+  public void testCustomAdapterForDeclaredTypeUsedForCollectionElements() throws Exception {
+    WildcardType wildcard = createWildcardType();
+    Gson gson =
+        new GsonBuilder().registerTypeAdapter(WildcardType.class, WILDCARD_ADAPTER).create();
+
+    List<WildcardType> list = Arrays.asList(wildcard);
+    Type listType = new TypeToken<List<WildcardType>>() {}.getType();
+    assertThat(gson.toJson(list, listType)).isEqualTo("[\"? extends java.lang.Number\"]");
+  }
+
+  /**
+   * A failure of a user-registered factory for the runtime type must not be silently swallowed:
+   * that factory's adapter would have been the first preference, so its error has to propagate.
+   */
+  @Test
+  public void testUserFactoryFailureForRuntimeTypePropagates() throws Exception {
+    Class<?> wildcardImplClass = Class.forName(WILDCARD_TYPE_IMPL_CLASS_NAME);
+    TypeAdapterFactory failingFactory =
+        new TypeAdapterFactory() {
+          @Override
+          public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+            if (type.getRawType() == wildcardImplClass) {
+              throw new IllegalStateException("user factory failed");
+            }
+            return null;
+          }
+        };
+
+    Gson gson =
+        new GsonBuilder()
+            .registerTypeAdapterFactory(failingFactory)
+            .registerTypeAdapter(WildcardType.class, WILDCARD_ADAPTER)
+            .create();
+
+    List<WildcardType> list = Arrays.asList(createWildcardType());
+    Type listType = new TypeToken<List<WildcardType>>() {}.getType();
+    IllegalStateException e =
+        assertThrows(IllegalStateException.class, () -> gson.toJson(list, listType));
+    assertThat(e).hasMessageThat().isEqualTo("user factory failed");
+  }
+
+  /**
+   * When the delegate is reflective, the reflective adapter for the runtime type is the preferred
+   * adapter, so its creation failure must keep failing fast.
+   */
+  @Test
+  public void testReflectiveCreationFailureStillPropagatesWhenDelegateIsReflective()
+      throws Exception {
+    WildcardType wildcard = createWildcardType();
+    Gson gson = new Gson();
+
+    WildcardType[] array = new WildcardType[] {wildcard};
+    List<WildcardType> list = Arrays.asList(wildcard);
+    Type listType = new TypeToken<List<WildcardType>>() {}.getType();
+    assertThrows(JsonIOException.class, () -> gson.toJson(array, WildcardType[].class));
+    assertThrows(JsonIOException.class, () -> gson.toJson(list, listType));
   }
 }
