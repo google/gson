@@ -16,10 +16,12 @@
 package com.google.gson.functional;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assume.assumeTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.internal.bind.ReflectiveTypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
@@ -28,6 +30,7 @@ import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
+import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -44,6 +47,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.zone.ZoneRulesException;
 import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
@@ -370,6 +374,95 @@ public class JavaTimeTest {
 
     assertThat(gson.toJson(Duration.ofSeconds(111))).isEqualTo("333");
     assertThat(gson.fromJson("333", Duration.class)).isEqualTo(Duration.ofSeconds(111));
+  }
+
+  @Test
+  public void testInvalidComponentValuesThrowJsonSyntaxException() {
+    assertInvalidValue(
+        "{\"year\":2026,\"month\":13,\"day\":1}",
+        LocalDate.class,
+        DateTimeException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"year\":9999999999999,\"month\":1,\"day\":1}",
+        LocalDate.class,
+        ArithmeticException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"hour\":25,\"minute\":0,\"second\":0,\"nano\":0}",
+        LocalTime.class,
+        DateTimeException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"month\":2,\"day\":30}", MonthDay.class, DateTimeException.class, "at path $");
+    assertInvalidValue("{\"year\":1000000000}", Year.class, DateTimeException.class, "at path $");
+    assertInvalidValue(
+        "{\"year\":2026,\"month\":0}", YearMonth.class, DateTimeException.class, "at path $");
+    assertInvalidValue(
+        "{\"seconds\":100000000000000000,\"nanos\":0}",
+        Instant.class,
+        DateTimeException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"seconds\":9223372036854775807,\"nanos\":1000000000}",
+        Instant.class,
+        ArithmeticException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"seconds\":9223372036854775807,\"nanos\":1000000000}",
+        Duration.class,
+        ArithmeticException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"years\":9999999999999,\"months\":0,\"days\":0}",
+        Period.class,
+        ArithmeticException.class,
+        "at path $");
+    assertInvalidValue(
+        "{\"id\":\"Invalid/Zone\"}", ZoneId.class, ZoneRulesException.class, "at path $");
+    assertInvalidValue("{\"id\":\"\"}", ZoneId.class, DateTimeException.class, "at path $");
+    assertInvalidValue(
+        "{\"totalSeconds\":100000}", ZoneId.class, DateTimeException.class, "at path $");
+    assertInvalidValue(
+        "{\"totalSeconds\":100000}", ZoneOffset.class, DateTimeException.class, "at path $");
+    assertInvalidValue(
+        "{\"dateTime\":{\"date\":{\"year\":999999999,\"month\":12,\"day\":31},"
+            + "\"time\":{\"hour\":23,\"minute\":59,\"second\":59,\"nano\":999999999}},"
+            + "\"offset\":{\"totalSeconds\":-64800},"
+            + "\"zone\":{\"totalSeconds\":64800}}",
+        ZonedDateTime.class,
+        DateTimeException.class,
+        "at path $");
+  }
+
+  @Test
+  public void testInvalidComponentValueIncludesNestedPath() {
+    JsonSyntaxException e =
+        assertThrows(
+            JsonSyntaxException.class,
+            () ->
+                gson.fromJson(
+                    "{\"date\":{\"year\":2026,\"month\":13,\"day\":1},"
+                        + "\"time\":{\"hour\":0,\"minute\":0,\"second\":0,\"nano\":0}}",
+                    LocalDateTime.class));
+    assertThat(e).hasCauseThat().isInstanceOf(DateTimeException.class);
+    assertThat(e).hasMessageThat().contains("at path $.date");
+
+    TypeToken<List<LocalDate>> listType = new TypeToken<List<LocalDate>>() {};
+    JsonSyntaxException arrayEx =
+        assertThrows(
+            JsonSyntaxException.class,
+            () -> gson.fromJson("[{\"year\":2026,\"month\":13,\"day\":1}]", listType));
+    assertThat(arrayEx).hasCauseThat().isInstanceOf(DateTimeException.class);
+    assertThat(arrayEx).hasMessageThat().contains("at path $[0]");
+  }
+
+  private void assertInvalidValue(
+      String json, Class<?> type, Class<? extends Throwable> causeType, String expectedPath) {
+    JsonSyntaxException e =
+        assertThrows(JsonSyntaxException.class, () -> gson.fromJson(json, type));
+    assertThat(e).hasCauseThat().isInstanceOf(causeType);
+    assertThat(e).hasMessageThat().contains(expectedPath);
   }
 
   /** Whether fields of {@code java.time} classes are accessible through reflection. */
