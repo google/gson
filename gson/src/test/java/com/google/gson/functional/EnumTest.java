@@ -17,16 +17,19 @@
 package com.google.gson.functional;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonIOException;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
+import com.google.gson.ReflectionAccessFilter;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.common.MoreAsserts;
 import com.google.gson.reflect.TypeToken;
@@ -170,8 +173,15 @@ public class EnumTest {
 
   @Test
   public void testEnumCaseMapping() {
+    assertThat(gson.fromJson("\"MALE\"", Gender.class)).isEqualTo(Gender.MALE);
     assertThat(gson.fromJson("\"boy\"", Gender.class)).isEqualTo(Gender.MALE);
     assertThat(gson.toJson(Gender.MALE, Gender.class)).isEqualTo("\"boy\"");
+
+    assertThat(gson.fromJson("\"FEMALE\"", Gender.class)).isEqualTo(Gender.FEMALE);
+    assertThat(gson.fromJson("\"girl\"", Gender.class)).isEqualTo(Gender.FEMALE);
+    assertThat(gson.fromJson("\"f\"", Gender.class)).isEqualTo(Gender.FEMALE);
+    assertThat(gson.fromJson("\"woman\"", Gender.class)).isEqualTo(Gender.FEMALE);
+    assertThat(gson.toJson(Gender.FEMALE, Gender.class)).isEqualTo("\"girl\"");
   }
 
   @Test
@@ -241,7 +251,9 @@ public class EnumTest {
     @SerializedName("boy")
     MALE,
 
-    @SerializedName("girl")
+    @SerializedName(
+        value = "girl",
+        alternate = {"f", "woman"})
     FEMALE
   }
 
@@ -318,5 +330,20 @@ public class EnumTest {
   public void testJdkEnum() {
     assertThat(gson.toJson(Thread.State.NEW)).isEqualTo("\"NEW\"");
     assertThat(gson.fromJson("\"NEW\"", Thread.State.class)).isEqualTo(Thread.State.NEW);
+  }
+
+  /**
+   * Verifies that the enum adapter is not used for the base class {@link java.lang.Enum} (rather
+   * than a specific enum subclass).
+   */
+  @Test
+  public void testEnumBaseClass() {
+    Gson gson =
+        new GsonBuilder().addReflectionAccessFilter(ReflectionAccessFilter.BLOCK_ALL_JAVA).create();
+    var e = assertThrows(JsonIOException.class, () -> gson.getAdapter(Enum.class));
+    assertThat(e)
+        .hasMessageThat()
+        .startsWith(
+            "ReflectionAccessFilter does not permit using reflection for class java.lang.Enum");
   }
 }

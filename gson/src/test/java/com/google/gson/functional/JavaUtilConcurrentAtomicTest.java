@@ -57,6 +57,15 @@ public class JavaUtilConcurrentAtomicTest {
     assertThat(target.get()).isEqualTo(10);
     String json = gson.toJson(target);
     assertThat(json).isEqualTo("10");
+
+    var e =
+        assertThrows(
+            JsonSyntaxException.class, () -> gson.fromJson("\"invalid\"", AtomicInteger.class));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo(
+            "java.lang.NumberFormatException: Expected an int but was invalid at line 1 column 10"
+                + " path $");
   }
 
   @Test
@@ -86,6 +95,16 @@ public class JavaUtilConcurrentAtomicTest {
     assertThat(target.get(2)).isEqualTo(14);
     String json = gson.toJson(target);
     assertThat(json).isEqualTo("[10,13,14]");
+
+    var e =
+        assertThrows(
+            JsonSyntaxException.class,
+            () -> gson.fromJson("[\"invalid\"]", AtomicIntegerArray.class));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo(
+            "java.lang.NumberFormatException: Expected an int but was invalid at line 1 column 11"
+                + " path $[0]");
   }
 
   @Test
