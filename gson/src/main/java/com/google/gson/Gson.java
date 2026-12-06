@@ -1162,8 +1162,8 @@ public final class Gson {
    * @param json the root of the parse tree of {@link JsonElement}s from which the object is to be
    *     deserialized
    * @param classOfT The class of T
-   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code null}
-   *     or if {@code json} is empty.
+   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code
+   *     null}.
    * @throws JsonSyntaxException if json is not a valid representation for an object of type
    *     classOfT
    * @since 1.3
@@ -1188,8 +1188,8 @@ public final class Gson {
    * @param json the root of the parse tree of {@link JsonElement}s from which the object is to be
    *     deserialized
    * @param typeOfT The specific genericized type of src
-   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code null}
-   *     or if {@code json} is empty.
+   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code
+   *     null}.
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @since 1.3
    * @see #fromJson(Reader, Type)
@@ -1216,8 +1216,8 @@ public final class Gson {
    * new TypeToken&lt;Collection&lt;Foo&gt;&gt;(){}
    * </pre>
    *
-   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code null}
-   *     or if {@code json} is empty.
+   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code
+   *     null}.
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @see #fromJson(Reader, TypeToken)
    * @see #fromJson(JsonElement, Class)

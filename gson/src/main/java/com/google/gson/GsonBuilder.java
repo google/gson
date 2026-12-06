@@ -590,9 +590,8 @@ public final class GsonBuilder {
    * <p>This changes how strict the <a href="https://www.ietf.org/rfc/rfc8259.txt">RFC 8259 JSON
    * specification</a> is enforced when parsing or writing JSON. For details on this, refer to
    * {@link JsonReader#setStrictness(Strictness)} and {@link JsonWriter#setStrictness(Strictness)}.
-   * Additionally, when {@link Strictness#STRICT} is set, empty JSON documents cause {@link
-   * Gson#fromJson(String, Class) Gson.fromJson} to throw {@link JsonSyntaxException} instead of
-   * returning {@code null}.
+   * Additionally, when {@link Strictness#STRICT} is set, empty JSON documents cause the {@code
+   * Gson.fromJson} methods to throw {@link JsonSyntaxException} instead of returning {@code null}.
    *
    * @param strictness the new strictness mode. May not be {@code null}.
    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern.
