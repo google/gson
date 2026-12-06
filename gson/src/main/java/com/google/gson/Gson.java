@@ -473,6 +473,11 @@ public final class Gson {
         // The reflective adapter is the last resort; skip creating it when the caller discards it
         // anyway
         if (factory instanceof ReflectiveTypeAdapterFactory) {
+          // Remove the placeholder again: when an outer getAdapter call is in flight the
+          // placeholder would otherwise stay in that call's results and be published to the shared
+          // cache once the outer call finishes, making later lookups for this type fail with
+          // IllegalStateException
+          threadCalls.remove(type);
           return null;
         }
         candidate = factory.create(this, type);

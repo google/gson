@@ -29,6 +29,7 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
+import com.google.gson.internal.GsonInternalAccess;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
@@ -189,6 +190,17 @@ public class TypeAdapterRuntimeTypeWrapperTest {
     CyclicBase f;
   }
 
+  /** A type which the probing factory is asked about but hands over to the following factories. */
+  private static class Probe {}
+
+  private static class ProbeHolder {
+    @SuppressWarnings("unused")
+    Probe p = new Probe();
+
+    @SuppressWarnings("unused")
+    Base b = new Subclass();
+  }
+
   private static class CyclicSub extends CyclicBase {
     @SuppressWarnings("unused")
     int i;
@@ -327,5 +339,46 @@ public class TypeAdapterRuntimeTypeWrapperTest {
     Type listType = new TypeToken<List<WildcardType>>() {}.getType();
     assertThrows(JsonIOException.class, () -> gson.toJson(array, WildcardType[].class));
     assertThrows(JsonIOException.class, () -> gson.toJson(list, listType));
+  }
+
+  /**
+   * When the lookup for a runtime type which only a reflective adapter could handle returns {@code
+   * null} while an outer {@code getAdapter} call is in flight, the placeholder which that lookup
+   * put into the ongoing call's results must be removed again: the outer call publishes all of its
+   * results to the shared adapter cache when it finishes, and publishing the unresolved placeholder
+   * would make every later lookup for the runtime type fail with {@link IllegalStateException}. See
+   * the review discussion in https://github.com/google/gson/pull/3206.
+   */
+  @Test
+  public void testSkippedReflectiveRuntimeTypeIsNotPublishedDuringOngoingLookup() {
+    TypeAdapterFactory probingFactory =
+        new TypeAdapterFactory() {
+          @Override
+          public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+            if (type.getRawType() == Probe.class) {
+              // Simulates what TypeAdapterRuntimeTypeWrapper.write does: while the adapter for
+              // ProbeHolder is being created, it looks up the adapter for the runtime type
+              // Subclass, which only a reflective adapter could handle, so the lookup returns
+              // null.
+              @SuppressWarnings("unused")
+              TypeAdapter<?> ignored =
+                  GsonInternalAccess.INSTANCE.getOptionallyReflectiveAdapter(
+                      gson, TypeToken.get(Subclass.class), false);
+            }
+            return null;
+          }
+        };
+
+    Gson gson = new GsonBuilder().registerTypeAdapterFactory(probingFactory).create();
+
+    // Creating the adapter for ProbeHolder runs the probe while that getAdapter call is in flight;
+    // when it finishes it publishes its results, which must not include a placeholder for Subclass.
+    @SuppressWarnings("unused")
+    TypeAdapter<ProbeHolder> ignored = gson.getAdapter(ProbeHolder.class);
+    assertThat(gson.toJson(new ProbeHolder())).isEqualTo("{\"p\":{},\"b\":{\"f\":\"test\"}}");
+
+    // Before the fix the unresolved placeholder for Subclass was published to the shared cache,
+    // so this lookup returned it and using it failed with IllegalStateException.
+    assertThat(gson.toJson(new Subclass())).isEqualTo("{\"f\":\"test\"}");
   }
 }
