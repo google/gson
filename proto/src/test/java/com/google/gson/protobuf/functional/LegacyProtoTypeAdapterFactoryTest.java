@@ -40,6 +40,7 @@ import com.google.gson.protobuf.TestDuration;
 import com.google.gson.protobuf.TestMap;
 import com.google.gson.protobuf.TestOneof;
 import com.google.gson.protobuf2.TestAllTypesProto2;
+import com.google.gson.protobuf2.TestJavaFieldNames;
 import com.google.gson.protobuf2.TestManyOptionals;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
@@ -90,6 +91,19 @@ public final class LegacyProtoTypeAdapterFactoryTest {
                   .setOptionalX41(41) // not default
                   .build())
           .put("Oneof with string", TestOneof.newBuilder().setOneofString("hello").build())
+          .put("TestJavaFieldNames with nothing set", TestJavaFieldNames.getDefaultInstance())
+          .put(
+              "TestJavaFieldNames with everything set",
+              TestJavaFieldNames.newBuilder()
+                  .setSha256Sum(1)
+                  .setCamelCaseName(2)
+                  .setUtf8HTMLValue(3)
+                  .setClass_(4)
+                  .addV2Names("a")
+                  .setOneofV2String("b")
+                  .setAfterOneof(5)
+                  .setSecondOneofString("c")
+                  .build())
           .buildOrThrow();
 
   private static final ImmutableMap<String, Message> SERIALIZED_WITH_RTAF =

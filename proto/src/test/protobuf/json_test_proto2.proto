@@ -138,3 +138,22 @@ message TestManyOptionals {
   optional int32 optional_x44 = 44;
   optional int32 optional_x45 = 45;
 }
+
+// Fields whose names in the generated Java code are not simply the lower_underscore proto name
+// converted to lowerCamel, for example because a digit is followed by a letter or the proto name
+// already contains capital letters.
+message TestJavaFieldNames {
+  optional int32 sha256sum = 1;
+  optional int32 camelCaseName = 2;
+  optional int32 utf8_HTML_value = 3;
+  optional int32 class = 4;
+  repeated string v2names = 5;
+  oneof camelCaseOneof {
+    string oneof_v2string = 6;
+    int32 oneof_v2int32 = 7;
+  }
+  optional int32 after_oneof = 8;
+  oneof second_oneof {
+    string second_oneof_string = 9;
+  }
+}
