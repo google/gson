@@ -474,6 +474,11 @@ public final class TypeAdapters {
         in.nextNull();
         return null;
       }
+      if (in.peek() == JsonToken.NUMBER) {
+        // Parse directly as float; going through double would round twice and could be off by
+        // one ulp
+        return Float.parseFloat(in.nextString());
+      }
       return (float) in.nextDouble();
     }
 
