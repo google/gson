@@ -220,7 +220,7 @@ public final class Gson {
    *       {@link java.math.BigDecimal}, and {@link java.math.BigInteger} classes. If you would
    *       prefer to change the default representation, you can do so by registering a type adapter
    *       through {@link GsonBuilder#registerTypeAdapter(Type, Object)}.
-   *   <li>The default Date format is same as {@link java.text.DateFormat#DEFAULT}. This format
+   *   <li>The default Date format is the same as {@link java.text.DateFormat#DEFAULT}. This format
    *       ignores the millisecond portion of the date during serialization. You can change this by
    *       invoking {@link GsonBuilder#setDateFormat(int, int)} or {@link
    *       GsonBuilder#setDateFormat(String)}.
@@ -229,9 +229,9 @@ public final class Gson {
    *       through {@link GsonBuilder#excludeFieldsWithoutExposeAnnotation()}.
    *   <li>By default, Gson ignores the {@link com.google.gson.annotations.Since} annotation. You
    *       can enable Gson to use this annotation through {@link GsonBuilder#setVersion(double)}.
-   *   <li>The default field naming policy for the output JSON is same as in Java. So, a Java class
-   *       field {@code versionNumber} will be output as {@code "versionNumber"} in JSON. The same
-   *       rules are applied for mapping incoming JSON to the Java classes. You can change this
+   *   <li>The default field naming policy for the output JSON is the same as in Java. So, a Java
+   *       class field {@code versionNumber} will be output as {@code "versionNumber"} in JSON. The
+   *       same rules are applied for mapping incoming JSON to the Java classes. You can change this
    *       policy through {@link GsonBuilder#setFieldNamingPolicy(FieldNamingPolicy)}.
    *   <li>By default, Gson excludes {@code transient} or {@code static} fields from consideration
    *       for serialization and deserialization. You can change this behavior through {@link
@@ -573,7 +573,7 @@ public final class Gson {
    * This method serializes the specified object, including those of generic types, into its
    * equivalent JSON representation. This method must be used if the specified object is a generic
    * type. For non-generic objects, use {@link #toJson(Object)} instead. If you want to write out
-   * the object to a {@link Appendable}, use {@link #toJson(Object, Type, Appendable)} instead.
+   * the object to an {@link Appendable}, use {@link #toJson(Object, Type, Appendable)} instead.
    *
    * @param src the object for which JSON representation is to be created
    * @param typeOfSrc The specific genericized type of src. You can obtain this type by using the
@@ -932,7 +932,8 @@ public final class Gson {
    * @param classOfT the class of T
    * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF.
    * @throws JsonIOException if there was a problem reading from the Reader
-   * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
+   * @throws JsonSyntaxException if json is not a valid representation for an object of type
+   *     classOfT
    * @since 1.2
    * @see #fromJson(String, Class)
    * @see #fromJson(Reader, TypeToken)
@@ -992,8 +993,7 @@ public final class Gson {
    *
    * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF.
    * @throws JsonIOException if there was a problem reading from the Reader
-   * @throws JsonSyntaxException if json is not a valid representation for an object of type of
-   *     typeOfT
+   * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @see #fromJson(String, TypeToken)
    * @see #fromJson(Reader, Class)
    * @since 2.10
@@ -1027,7 +1027,7 @@ public final class Gson {
    * explicit strictness setting}, this setting will be used for reading the JSON regardless of the
    * {@linkplain JsonReader#getStrictness() strictness} of the provided {@link JsonReader}. For
    * legacy reasons, if the {@code Gson} instance has no explicit strictness setting and the reader
-   * does not have the strictness {@link Strictness#STRICT}, the JSON will be written in {@link
+   * does not have the strictness {@link Strictness#STRICT}, the JSON will be read in {@link
    * Strictness#LENIENT} mode.<br>
    * Note that in all cases the old strictness setting of the reader will be restored when this
    * method returns.
@@ -1061,7 +1061,7 @@ public final class Gson {
    * explicit strictness setting}, this setting will be used for reading the JSON regardless of the
    * {@linkplain JsonReader#getStrictness() strictness} of the provided {@link JsonReader}. For
    * legacy reasons, if the {@code Gson} instance has no explicit strictness setting and the reader
-   * does not have the strictness {@link Strictness#STRICT}, the JSON will be written in {@link
+   * does not have the strictness {@link Strictness#STRICT}, the JSON will be read in {@link
    * Strictness#LENIENT} mode.<br>
    * Note that in all cases the old strictness setting of the reader will be restored when this
    * method returns.

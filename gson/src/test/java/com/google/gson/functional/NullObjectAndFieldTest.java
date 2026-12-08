@@ -34,7 +34,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Functional tests for the different cases for serializing (or ignoring) null fields and object.
+ * Functional tests for the different cases for serializing (or ignoring) null fields and objects.
  *
  * @author Inderjeet Singh
  * @author Joel Leitch

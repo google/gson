@@ -41,7 +41,7 @@ import org.junit.Test;
  * in the IDE will not work because it won't use the generated JAR, and additionally the
  * bnd-maven-plugin seems to behave differently in the IDE (at least Eclipse), adding unexpected
  * {@code Import-Package} entries for JDK classes (<a
- * href="https://github.com/bndtools/bnd/issues/6258>bnd-maven-plugin issue</a>).<br>
+ * href="https://github.com/bndtools/bnd/issues/6258">bnd-maven-plugin issue</a>).<br>
  * Running Maven's {@code clean} phase is necessary due to a <a
  * href="https://github.com/bndtools/bnd/issues/6221">bnd-maven-plugin bug</a>.
  */
