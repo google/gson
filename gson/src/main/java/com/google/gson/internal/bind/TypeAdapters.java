@@ -485,7 +485,7 @@ public final class TypeAdapters {
       }
       float floatValue = value.floatValue();
       if (strict) {
-        checkValidFloatingPoint(floatValue);
+        NumberLimits.checkValidFloatingPoint(floatValue);
       }
       // For backward compatibility don't call `JsonWriter#value(float)` because that method has
       // been newly added and not all custom JsonWriter implementations might override it yet
@@ -518,18 +518,9 @@ public final class TypeAdapters {
       }
       double doubleValue = value.doubleValue();
       if (strict) {
-        checkValidFloatingPoint(doubleValue);
+        NumberLimits.checkValidFloatingPoint(doubleValue);
       }
       out.value(doubleValue);
-    }
-  }
-
-  static void checkValidFloatingPoint(double value) {
-    if (Double.isNaN(value) || Double.isInfinite(value)) {
-      throw new IllegalArgumentException(
-          value
-              + " is not a valid double value as per JSON specification. To override this"
-              + " behavior, use GsonBuilder.serializeSpecialFloatingPointValues() method.");
     }
   }
 

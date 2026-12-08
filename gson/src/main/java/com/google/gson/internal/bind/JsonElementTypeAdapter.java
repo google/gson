@@ -24,6 +24,7 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.TypeAdapter;
 import com.google.gson.internal.JsonReaderInternalAccess;
 import com.google.gson.internal.LazilyParsedNumber;
+import com.google.gson.internal.NumberLimits;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
@@ -166,7 +167,7 @@ public class JsonElementTypeAdapter extends TypeAdapter<JsonElement> {
         Number number = primitive.getAsNumber();
         if (!serializeSpecialFloatingPointValues
             && (number instanceof Double || number instanceof Float)) {
-          TypeAdapters.checkValidFloatingPoint(number.doubleValue());
+          NumberLimits.checkValidFloatingPoint(number.doubleValue());
         }
         out.value(number);
       } else if (primitive.isBoolean()) {
