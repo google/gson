@@ -21,7 +21,9 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializer;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.LongSerializationPolicy;
 import com.google.gson.internal.LazilyParsedNumber;
@@ -569,6 +571,42 @@ public class PrimitiveTest {
 
     e = assertThrows(IllegalArgumentException.class, () -> gson.toJson(Double.NaN, Double.class));
     assertThat(e).hasMessageThat().isEqualTo(expectedMessage);
+  }
+
+  @Test
+  public void testSpecialFloatingPointValuesInJsonObject() {
+    Gson allowSpecialValues = new GsonBuilder().serializeSpecialFloatingPointValues().create();
+    JsonObject object = new JsonObject();
+    for (Number value :
+        Arrays.<Number>asList(
+            Double.NaN,
+            Double.POSITIVE_INFINITY,
+            Double.NEGATIVE_INFINITY,
+            Float.NaN,
+            Float.POSITIVE_INFINITY,
+            Float.NEGATIVE_INFINITY)) {
+      object.addProperty("number", value);
+
+      assertThrows(IllegalArgumentException.class, () -> gson.toJson(object));
+      assertThat(allowSpecialValues.toJson(object)).isEqualTo("{\"number\":" + value + "}");
+    }
+  }
+
+  @Test
+  public void testSpecialFloatingPointValueFromJsonSerializer() {
+    JsonSerializer<Double> serializer = (value, type, context) -> new JsonPrimitive(value);
+    GsonBuilder builder = new GsonBuilder().registerTypeAdapter(Double.class, serializer);
+    Gson defaultSettings = builder.create();
+    Gson allowSpecialValues = builder.serializeSpecialFloatingPointValues().create();
+
+    assertThrows(IllegalArgumentException.class, () -> defaultSettings.toJson(Double.NaN));
+    assertThat(allowSpecialValues.toJson(Double.NaN)).isEqualTo("NaN");
+  }
+
+  @Test
+  public void testJsonPrimitiveWithFiniteValueOutsideDoubleRange() {
+    JsonPrimitive number = new JsonPrimitive(new BigDecimal("1E+400"));
+    assertThat(gson.toJson(number)).isEqualTo("1E+400");
   }
 
   @Test

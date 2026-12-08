@@ -929,7 +929,10 @@ public final class GsonBuilder {
     ArrayList<TypeAdapterFactory> factories = new ArrayList<>();
 
     // built-in type adapters that cannot be overridden
-    factories.add(TypeAdapters.JSON_ELEMENT_FACTORY);
+    factories.add(
+        serializeSpecialFloatingPointValues
+            ? TypeAdapters.JSON_ELEMENT_FACTORY
+            : TypeAdapters.JSON_ELEMENT_STRICT_FACTORY);
     factories.add(ObjectTypeAdapter.getFactory(objectToNumberStrategy));
 
     // the excluder must precede all adapters that handle user-defined types
