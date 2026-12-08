@@ -524,7 +524,7 @@ public final class TypeAdapters {
     }
   }
 
-  private static void checkValidFloatingPoint(double value) {
+  static void checkValidFloatingPoint(double value) {
     if (Double.isNaN(value) || Double.isInfinite(value)) {
       throw new IllegalArgumentException(
           value
@@ -1003,6 +1003,8 @@ public final class TypeAdapters {
 
   public static final TypeAdapterFactory JSON_ELEMENT_FACTORY =
       newTypeHierarchyFactory(JsonElement.class, JSON_ELEMENT);
+  public static final TypeAdapterFactory JSON_ELEMENT_STRICT_FACTORY =
+      newTypeHierarchyFactory(JsonElement.class, new JsonElementTypeAdapter(false));
 
   public static final TypeAdapterFactory ENUM_FACTORY = EnumTypeAdapter.FACTORY;
 

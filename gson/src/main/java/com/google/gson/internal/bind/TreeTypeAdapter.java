@@ -115,7 +115,7 @@ public final class TreeTypeAdapter<T> extends SerializationDelegatingTypeAdapter
       return;
     }
     JsonElement tree = serializer.serialize(value, typeToken.getType(), context);
-    Streams.write(tree, out);
+    gson.getAdapter(JsonElement.class).write(out, tree);
   }
 
   private TypeAdapter<T> delegate() {

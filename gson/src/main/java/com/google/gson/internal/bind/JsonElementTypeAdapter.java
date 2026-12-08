@@ -34,9 +34,13 @@ import java.util.Map;
 
 /** Adapter for {@link JsonElement} and subclasses. */
 public class JsonElementTypeAdapter extends TypeAdapter<JsonElement> {
-  public static final JsonElementTypeAdapter ADAPTER = new JsonElementTypeAdapter();
+  public static final JsonElementTypeAdapter ADAPTER = new JsonElementTypeAdapter(true);
 
-  private JsonElementTypeAdapter() {}
+  private final boolean serializeSpecialFloatingPointValues;
+
+  JsonElementTypeAdapter(boolean serializeSpecialFloatingPointValues) {
+    this.serializeSpecialFloatingPointValues = serializeSpecialFloatingPointValues;
+  }
 
   /**
    * Tries to begin reading a JSON array or JSON object, returning {@code null} if the next element
@@ -159,7 +163,12 @@ public class JsonElementTypeAdapter extends TypeAdapter<JsonElement> {
     } else if (value.isJsonPrimitive()) {
       JsonPrimitive primitive = value.getAsJsonPrimitive();
       if (primitive.isNumber()) {
-        out.value(primitive.getAsNumber());
+        Number number = primitive.getAsNumber();
+        if (!serializeSpecialFloatingPointValues
+            && (number instanceof Double || number instanceof Float)) {
+          TypeAdapters.checkValidFloatingPoint(number.doubleValue());
+        }
+        out.value(number);
       } else if (primitive.isBoolean()) {
         out.value(primitive.getAsBoolean());
       } else {
