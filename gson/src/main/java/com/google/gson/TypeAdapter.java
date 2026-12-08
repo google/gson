@@ -65,8 +65,8 @@ import java.io.Writer;
  * Java class to a compact JSON value.
  *
  * <p>The {@link #read(JsonReader) read()} method must read exactly one value and {@link
- * #write(JsonWriter,Object) write()} must write exactly one value. For primitive types this is
- * means readers should make exactly one call to {@code nextBoolean()}, {@code nextDouble()}, {@code
+ * #write(JsonWriter,Object) write()} must write exactly one value. For primitive types this means
+ * readers should make exactly one call to {@code nextBoolean()}, {@code nextDouble()}, {@code
  * nextInt()}, {@code nextLong()}, {@code nextString()} or {@code nextNull()}. Writers should make
  * exactly one call to one of {@code value()} or {@code nullValue()}. For arrays, type adapters
  * should start with a call to {@code beginArray()}, convert all elements, and finish with a call to

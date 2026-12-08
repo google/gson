@@ -89,7 +89,7 @@ import java.util.Map;
  * }</pre>
  *
  * This will change the structure of the JSON emitted by the code above. Now we get an array. In
- * this case the arrays elements are map entries:
+ * this case the array's elements are map entries:
  *
  * <pre>{@code
  * [

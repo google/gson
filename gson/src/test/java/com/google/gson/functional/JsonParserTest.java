@@ -39,7 +39,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Functional tests for that use JsonParser and related Gson methods
+ * Functional tests that use JsonParser and related Gson methods
  *
  * @author Inderjeet Singh
  * @author Joel Leitch

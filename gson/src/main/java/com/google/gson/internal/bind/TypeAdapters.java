@@ -1087,8 +1087,8 @@ public final class TypeAdapters {
   }
 
   /**
-   * Returns a factory for all subtypes of {@code typeAdapter}. We do a runtime check to confirm
-   * that the deserialized type matches the type requested.
+   * Returns a factory for all subtypes of {@code clazz}. We do a runtime check to confirm that the
+   * deserialized type matches the type requested.
    */
   public static <T1> TypeAdapterFactory newTypeHierarchyFactory(
       Class<T1> clazz, TypeAdapter<T1> typeAdapter) {
