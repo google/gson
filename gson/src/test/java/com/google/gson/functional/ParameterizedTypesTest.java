@@ -38,6 +38,7 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -505,6 +506,42 @@ public class ParameterizedTypesTest {
   }
 
   // End: tests to reproduce issue 103
+
+  private static class Node<T> {
+    T value;
+    List<? extends Node<T>> children;
+  }
+
+  private static class SubNode<T> extends Node<T> {}
+
+  @Test
+  public void testWildcardParameterizedTypeDeserialization() {
+    List<? extends Node<Quantity>> nodes =
+        gson.fromJson(
+            "[{\"value\":{\"q\":4}}]", new TypeToken<List<? extends Node<Quantity>>>() {});
+    Quantity value = nodes.get(0).value;
+    assertThat(value.q).isEqualTo(4);
+
+    // Type variable is declared by superclass
+    Map<String, ? extends SubNode<Quantity>> map =
+        gson.fromJson(
+            "{\"a\":{\"value\":{\"q\":4}}}",
+            new TypeToken<Map<String, ? extends SubNode<Quantity>>>() {});
+    value = map.get("a").value;
+    assertThat(value.q).isEqualTo(4);
+  }
+
+  @Test
+  public void testRecursiveWildcardParameterizedTypeDeserialization() {
+    Node<Integer> root =
+        gson.fromJson(
+            "{\"value\":1,\"children\":[{\"value\":2,\"children\":[{\"value\":3}]}]}",
+            new TypeToken<Node<Integer>>() {});
+    assertThat(root.value).isEqualTo(1);
+    Node<Integer> child = root.children.get(0);
+    assertThat(child.value).isEqualTo(2);
+    assertThat(child.children.get(0).value).isEqualTo(3);
+  }
 
   private static void assertCorrectlyDeserialized(Object object) {
     @SuppressWarnings("unchecked")
