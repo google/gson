@@ -224,12 +224,10 @@ public class PrimitiveTest {
     Gson strictGson = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     // Not representable as double, so rejected unless lenient
     assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson("1e400", float.class));
-    assertThrows(
-        JsonSyntaxException.class,
-        () -> strictGson.fromJson(new JsonPrimitive(Float.NaN), float.class));
-    assertThrows(
-        JsonSyntaxException.class,
-        () -> strictGson.fromJson(new JsonPrimitive(Double.POSITIVE_INFINITY), Float.class));
+    JsonPrimitive nan = new JsonPrimitive(Float.NaN);
+    assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson(nan, float.class));
+    JsonPrimitive infinity = new JsonPrimitive(Double.POSITIVE_INFINITY);
+    assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson(infinity, Float.class));
 
     Gson lenientGson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
     assertThat(lenientGson.fromJson("1e400", float.class)).isEqualTo(Float.POSITIVE_INFINITY);
