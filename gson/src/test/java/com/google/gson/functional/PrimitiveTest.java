@@ -200,6 +200,24 @@ public class PrimitiveTest {
     assertThat(gson.toJson(1.5, Long.class)).isEqualTo("1");
   }
 
+  /**
+   * Verifies that parsing a {@code float} is correctly rounded, like {@link Float#parseFloat}.
+   * Going through {@code double} first rounds twice and can be off by one ulp.
+   */
+  @Test
+  public void testFloatDeserializationIsCorrectlyRounded() {
+    // Just above 1 + 2^-24, the halfway point between 1.0f and the next float; must round up
+    String aboveHalfway = "1.000000059604644775390625000000001";
+    assertThat(gson.fromJson(aboveHalfway, float.class)).isEqualTo(Float.parseFloat(aboveHalfway));
+    assertThat(gson.fromJson(aboveHalfway, Float.class)).isEqualTo(Float.parseFloat(aboveHalfway));
+    assertThat(gson.fromJson("[" + aboveHalfway + "]", float[].class))
+        .usingExactEquality()
+        .containsExactly(Float.parseFloat(aboveHalfway));
+
+    String small = "7.038531e-26";
+    assertThat(gson.fromJson(small, float.class)).isEqualTo(Float.parseFloat(small));
+  }
+
   @Test
   public void testFloatSerialization() {
     assertThat(gson.toJson(1.5f, float.class)).isEqualTo("1.5");
