@@ -22,6 +22,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.internal.LazilyParsedNumber;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.io.Writer;
@@ -220,10 +221,14 @@ public final class JsonTreeWriter extends JsonWriter {
       return nullValue();
     }
 
-    // BigDecimal/BigInteger are always valid JSON numbers (mirrors
-    // JsonWriter.alwaysCreatesValidJsonNumber); their doubleValue() can overflow to Infinity
+    // BigDecimal, BigInteger and LazilyParsedNumber read from a JSON number are always valid JSON
+    // numbers (mirrors JsonWriter.value(Number)); their doubleValue() can overflow to Infinity
     // even though the value is finite, so do not use it as the finiteness oracle for them.
-    if (!isLenient() && !(value instanceof BigDecimal) && !(value instanceof BigInteger)) {
+    if (!isLenient()
+        && !(value instanceof BigDecimal)
+        && !(value instanceof BigInteger)
+        && !(value instanceof LazilyParsedNumber
+            && ((LazilyParsedNumber) value).isGuaranteedValidJsonNumber())) {
       double d = value.doubleValue();
       if (Double.isNaN(d) || Double.isInfinite(d)) {
         throw new IllegalArgumentException("JSON forbids NaN and infinities: " + value);

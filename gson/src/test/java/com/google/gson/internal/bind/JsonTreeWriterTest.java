@@ -19,6 +19,8 @@ package com.google.gson.internal.bind;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonPrimitive;
@@ -360,5 +362,16 @@ public final class JsonTreeWriterTest {
     writer.value(finiteHuge);
     writer.endArray();
     assertThat(writer.get().toString()).isEqualTo("[" + finiteHuge + "]");
+  }
+
+  @Test
+  public void testStrictWriterAcceptsLazilyParsedNumberAboveDoubleMax() {
+    Gson gson = new GsonBuilder().setStrictness(Strictness.STRICT).create();
+    Number number = gson.fromJson("1E400", Number.class);
+    assertThat(number).isInstanceOf(LazilyParsedNumber.class);
+
+    // JsonWriter and JsonTreeWriter should behave the same
+    assertThat(gson.toJson(number, Number.class)).isEqualTo("1E400");
+    assertThat(gson.toJsonTree(number, Number.class).toString()).isEqualTo("1E400");
   }
 }
