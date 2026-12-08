@@ -24,6 +24,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.LongSerializationPolicy;
+import com.google.gson.Strictness;
 import com.google.gson.internal.LazilyParsedNumber;
 import com.google.gson.reflect.TypeToken;
 import java.io.Serializable;
@@ -198,6 +199,41 @@ public class PrimitiveTest {
     assertThat(gson.toJson((byte) 1, Long.class)).isEqualTo("1");
     // Should perform narrowing conversion
     assertThat(gson.toJson(1.5, Long.class)).isEqualTo("1");
+  }
+
+  /**
+   * Verifies that parsing a {@code float} is correctly rounded, like {@link Float#parseFloat}.
+   * Going through {@code double} first rounds twice and can be off by one ulp.
+   */
+  @Test
+  public void testFloatDeserializationIsCorrectlyRounded() {
+    // Just above 1 + 2^-24, the halfway point between 1.0f and the next float; must round up
+    String aboveHalfway = "1.000000059604644775390625000000001";
+    assertThat(gson.fromJson(aboveHalfway, float.class)).isEqualTo(Float.parseFloat(aboveHalfway));
+    assertThat(gson.fromJson(aboveHalfway, Float.class)).isEqualTo(Float.parseFloat(aboveHalfway));
+    assertThat(gson.fromJson("[" + aboveHalfway + "]", float[].class))
+        .usingExactEquality()
+        .containsExactly(Float.parseFloat(aboveHalfway));
+
+    String small = "7.038531e-26";
+    assertThat(gson.fromJson(small, float.class)).isEqualTo(Float.parseFloat(small));
+  }
+
+  @Test
+  public void testFloatDeserializationStrictnessForNonFinite() {
+    Gson strictGson = new GsonBuilder().setStrictness(Strictness.STRICT).create();
+    // Not representable as double, so rejected unless lenient
+    assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson("1e400", float.class));
+    JsonPrimitive nan = new JsonPrimitive(Float.NaN);
+    assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson(nan, float.class));
+    JsonPrimitive infinity = new JsonPrimitive(Double.POSITIVE_INFINITY);
+    assertThrows(JsonSyntaxException.class, () -> strictGson.fromJson(infinity, Float.class));
+
+    Gson lenientGson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
+    assertThat(lenientGson.fromJson("1e400", float.class)).isEqualTo(Float.POSITIVE_INFINITY);
+
+    // Representable as double but overflows float; this has always yielded infinity
+    assertThat(strictGson.fromJson("1e39", float.class)).isEqualTo(Float.POSITIVE_INFINITY);
   }
 
   @Test
