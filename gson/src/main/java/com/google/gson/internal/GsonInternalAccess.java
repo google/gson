@@ -20,7 +20,7 @@ import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
 import com.google.gson.reflect.TypeToken;
 
-/** Internal-only APIs of Gson available only to other classes in Gson. */
+/** Internal-only APIs of {@link Gson} available only to other classes in this library. */
 public abstract class GsonInternalAccess {
   // Suppress warnings because field is initialized by `Gson` class during class loading
   // (and therefore should be thread-safe), and any usage appears after `Gson` was loaded

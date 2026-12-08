@@ -351,64 +351,7 @@ public final class Gson {
    *     type}.
    */
   public <T> TypeAdapter<T> getAdapter(TypeToken<T> type) {
-    Objects.requireNonNull(type, "type must not be null");
-    TypeAdapter<?> cached = typeTokenCache.get(type);
-    if (cached != null) {
-      @SuppressWarnings("unchecked")
-      TypeAdapter<T> adapter = (TypeAdapter<T>) cached;
-      return adapter;
-    }
-
-    Map<TypeToken<?>, TypeAdapter<?>> threadCalls = threadLocalAdapterResults.get();
-    boolean isInitialAdapterRequest = false;
-    if (threadCalls == null) {
-      threadCalls = new HashMap<>();
-      threadLocalAdapterResults.set(threadCalls);
-      isInitialAdapterRequest = true;
-    } else {
-      // the key and value type parameters always agree
-      @SuppressWarnings("unchecked")
-      TypeAdapter<T> ongoingCall = (TypeAdapter<T>) threadCalls.get(type);
-      if (ongoingCall != null) {
-        return ongoingCall;
-      }
-    }
-
-    TypeAdapter<T> candidate = null;
-    try {
-      FutureTypeAdapter<T> call = new FutureTypeAdapter<>();
-      threadCalls.put(type, call);
-
-      for (TypeAdapterFactory factory : factories) {
-        candidate = factory.create(this, type);
-        if (candidate != null) {
-          call.setDelegate(candidate);
-          // Replace future adapter with actual adapter
-          threadCalls.put(type, candidate);
-          break;
-        }
-      }
-    } finally {
-      if (isInitialAdapterRequest) {
-        threadLocalAdapterResults.remove();
-      }
-    }
-
-    if (candidate == null) {
-      throw new IllegalArgumentException(
-          "Gson (" + GsonBuildConfig.VERSION + ") cannot handle " + type);
-    }
-
-    if (isInitialAdapterRequest) {
-      /*
-       * Publish resolved adapters to all threads
-       * Can only do this for the initial request because cyclic dependency TypeA -> TypeB -> TypeA
-       * would otherwise publish adapter for TypeB which uses not yet resolved adapter for TypeA
-       * See https://github.com/google/gson/issues/625
-       */
-      typeTokenCache.putAll(threadCalls);
-    }
-    return candidate;
+    return getOptionallyReflectiveAdapter(type, true);
   }
 
   /**
@@ -421,27 +364,12 @@ public final class Gson {
     return getAdapter(TypeToken.get(type));
   }
 
-  /**
-   * Returns the type adapter the factory lookup would select for {@code type}, as far as it is not
-   * created by reflection. This is used by {@code TypeAdapterRuntimeTypeWrapper}, which discards
-   * the reflective adapter for the runtime type when the adapter for the declared type does not use
-   * reflection; in that situation the reflective adapter should not be created at all, so that its
-   * creation failure does not escape even though the adapter would have been discarded anyway. See
-   * https://github.com/google/gson/issues/3122.
-   *
-   * <p>Adapters created by factories before {@link ReflectiveTypeAdapterFactory} are returned
-   * normally, including caching; failures of those factories propagate unchanged. If only the
-   * reflective factory could handle {@code type}, this method returns {@code null} when {@code
-   * allowReflective} is false, and otherwise behaves like {@link #getAdapter(TypeToken)}.
-   */
+  /** See {@link GsonInternalAccess#getOptionallyReflectiveAdapter} */
   <T> TypeAdapter<T> getOptionallyReflectiveAdapter(TypeToken<T> type, boolean allowReflective) {
-    if (allowReflective) {
-      return getAdapter(type);
-    }
-
+    Objects.requireNonNull(type, "type must not be null");
     TypeAdapter<?> cached = typeTokenCache.get(type);
     if (cached != null) {
-      if (cached instanceof ReflectiveTypeAdapterFactory.Adapter) {
+      if (!allowReflective && cached instanceof ReflectiveTypeAdapterFactory.Adapter) {
         return null;
       }
       @SuppressWarnings("unchecked")
@@ -472,7 +400,7 @@ public final class Gson {
       for (TypeAdapterFactory factory : factories) {
         // The reflective adapter is the last resort; skip creating it when the caller discards it
         // anyway
-        if (factory instanceof ReflectiveTypeAdapterFactory) {
+        if (!allowReflective && factory instanceof ReflectiveTypeAdapterFactory) {
           // Remove the placeholder again: when an outer getAdapter call is in flight the
           // placeholder would otherwise stay in that call's results and be published to the shared
           // cache once the outer call finishes, making later lookups for this type fail with

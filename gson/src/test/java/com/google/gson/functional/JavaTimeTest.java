@@ -245,12 +245,6 @@ public class JavaTimeTest {
    */
   @Test
   public void testZoneRegionCustomAdapter() {
-    // TODO: Gson tries to obtain adapter for runtime type ZoneRegion (which fails if class is
-    //   inaccessible) and compile-time type, but prefers custom adapter for compile-time type
-    //   See https://github.com/google/gson/pull/2972#discussion_r2702021300
-    //   Therefore skip this test if java.time classes are inaccessible to reflection
-    assumeTrue(JAVA_TIME_FIELDS_ARE_ACCESSIBLE);
-
     Gson customGson =
         new GsonBuilder()
             .registerTypeAdapter(

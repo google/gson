@@ -57,12 +57,13 @@ final class TypeAdapterRuntimeTypeWrapper<T> extends TypeAdapter<T> {
     @SuppressWarnings("ReferenceEquality")
     boolean isDifferentType = runtimeType != type;
     if (isDifferentType) {
-      // For backward compatibility only check ReflectiveTypeAdapterFactory.Adapter here but not any
-      // other wrapping adapters, see
-      // https://github.com/google/gson/pull/1787#issuecomment-1222175189
       boolean allowReflective = isReflective(delegate);
       // Look up the adapter for the runtime type without creating a reflective one unless it would
-      // actually be used, see https://github.com/google/gson/issues/3122
+      // actually be used, see https://github.com/google/gson/issues/3122.
+      // For backward compatibility getOptionallyReflectiveAdapter only checks
+      // ReflectiveTypeAdapterFactory (and cached ReflectiveTypeAdapterFactory.Adapter) without
+      // unwrapping wrapping adapters as isReflective(...) does, see
+      // https://github.com/google/gson/pull/1787#issuecomment-1222175189
       @SuppressWarnings("unchecked")
       TypeToken<T> runtimeTypeToken = (TypeToken<T>) TypeToken.get(runtimeType);
       TypeAdapter<T> runtimeTypeAdapter =
