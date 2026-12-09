@@ -3,8 +3,8 @@ on:
   pull_request:
     paths:
       - 'gson/src/main/java/**'
-      # Also run for Maven config changes, to notice problems with the oss-fuzz build setup fast,
-      # for example incompatible Maven dependencies
+      # Also run for Maven config changes to notice problems with the oss-fuzz build setup fast,
+      # for example incompatible Maven plugins
       - '.mvn/**'
       - '**/pom.xml'
 permissions: {}
