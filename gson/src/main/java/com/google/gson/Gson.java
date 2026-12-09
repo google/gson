@@ -22,11 +22,13 @@ import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.internal.ConstructorConstructor;
 import com.google.gson.internal.Excluder;
 import com.google.gson.internal.GsonBuildConfig;
+import com.google.gson.internal.GsonInternalAccess;
 import com.google.gson.internal.Primitives;
 import com.google.gson.internal.Streams;
 import com.google.gson.internal.bind.JsonAdapterAnnotationTypeAdapterFactory;
 import com.google.gson.internal.bind.JsonTreeReader;
 import com.google.gson.internal.bind.JsonTreeWriter;
+import com.google.gson.internal.bind.ReflectiveTypeAdapterFactory;
 import com.google.gson.internal.bind.SerializationDelegatingTypeAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
@@ -201,6 +203,17 @@ public final class Gson {
   final ToNumberStrategy numberToNumberStrategy;
   final List<ReflectionAccessFilter> reflectionFilters;
 
+  static {
+    GsonInternalAccess.INSTANCE =
+        new GsonInternalAccess() {
+          @Override
+          public <T> TypeAdapter<T> getOptionallyReflectiveAdapter(
+              Gson gson, TypeToken<T> type, boolean allowReflective) {
+            return gson.getOptionallyReflectiveAdapter(type, allowReflective);
+          }
+        };
+  }
+
   /**
    * Constructs a Gson object with default configuration. The default configuration has the
    * following settings:
@@ -338,9 +351,27 @@ public final class Gson {
    *     type}.
    */
   public <T> TypeAdapter<T> getAdapter(TypeToken<T> type) {
+    return getOptionallyReflectiveAdapter(type, true);
+  }
+
+  /**
+   * Returns the type adapter for {@code type}.
+   *
+   * @throws IllegalArgumentException if this Gson instance cannot serialize and deserialize {@code
+   *     type}.
+   */
+  public <T> TypeAdapter<T> getAdapter(Class<T> type) {
+    return getAdapter(TypeToken.get(type));
+  }
+
+  /** See {@link GsonInternalAccess#getOptionallyReflectiveAdapter} */
+  <T> TypeAdapter<T> getOptionallyReflectiveAdapter(TypeToken<T> type, boolean allowReflective) {
     Objects.requireNonNull(type, "type must not be null");
     TypeAdapter<?> cached = typeTokenCache.get(type);
     if (cached != null) {
+      if (!allowReflective && cached instanceof ReflectiveTypeAdapterFactory.Adapter) {
+        return null;
+      }
       @SuppressWarnings("unchecked")
       TypeAdapter<T> adapter = (TypeAdapter<T>) cached;
       return adapter;
@@ -367,6 +398,16 @@ public final class Gson {
       threadCalls.put(type, call);
 
       for (TypeAdapterFactory factory : factories) {
+        // The reflective adapter is the last resort; skip creating it when the caller discards it
+        // anyway
+        if (!allowReflective && factory instanceof ReflectiveTypeAdapterFactory) {
+          // Remove the placeholder again: when an outer getAdapter call is in flight the
+          // placeholder would otherwise stay in that call's results and be published to the shared
+          // cache once the outer call finishes, making later lookups for this type fail with
+          // IllegalStateException
+          threadCalls.remove(type);
+          return null;
+        }
         candidate = factory.create(this, type);
         if (candidate != null) {
           call.setDelegate(candidate);
@@ -396,16 +437,6 @@ public final class Gson {
       typeTokenCache.putAll(threadCalls);
     }
     return candidate;
-  }
-
-  /**
-   * Returns the type adapter for {@code type}.
-   *
-   * @throws IllegalArgumentException if this Gson instance cannot serialize and deserialize {@code
-   *     type}.
-   */
-  public <T> TypeAdapter<T> getAdapter(Class<T> type) {
-    return getAdapter(TypeToken.get(type));
   }
 
   /**

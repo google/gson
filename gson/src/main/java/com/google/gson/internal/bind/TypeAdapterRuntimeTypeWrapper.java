@@ -17,6 +17,7 @@ package com.google.gson.internal.bind;
 
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
+import com.google.gson.internal.GsonInternalAccess;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
@@ -56,22 +57,24 @@ final class TypeAdapterRuntimeTypeWrapper<T> extends TypeAdapter<T> {
     @SuppressWarnings("ReferenceEquality")
     boolean isDifferentType = runtimeType != type;
     if (isDifferentType) {
-      @SuppressWarnings("unchecked")
-      TypeAdapter<T> runtimeTypeAdapter =
-          (TypeAdapter<T>) context.getAdapter(TypeToken.get(runtimeType));
-      // For backward compatibility only check ReflectiveTypeAdapterFactory.Adapter here but not any
-      // other wrapping adapters, see
+      boolean allowReflective = isReflective(delegate);
+      // Look up the adapter for the runtime type without creating a reflective one unless it would
+      // actually be used, see https://github.com/google/gson/issues/3122.
+      // For backward compatibility getOptionallyReflectiveAdapter only checks
+      // ReflectiveTypeAdapterFactory (and cached ReflectiveTypeAdapterFactory.Adapter) without
+      // unwrapping wrapping adapters as isReflective(...) does, see
       // https://github.com/google/gson/pull/1787#issuecomment-1222175189
-      if (!(runtimeTypeAdapter instanceof ReflectiveTypeAdapterFactory.Adapter)) {
-        // The user registered a type adapter for the runtime type, so we will use that
+      @SuppressWarnings("unchecked")
+      TypeToken<T> runtimeTypeToken = (TypeToken<T>) TypeToken.get(runtimeType);
+      TypeAdapter<T> runtimeTypeAdapter =
+          GsonInternalAccess.INSTANCE.getOptionallyReflectiveAdapter(
+              context, runtimeTypeToken, allowReflective);
+      if (runtimeTypeAdapter != null) {
         chosen = runtimeTypeAdapter;
-      } else if (!isReflective(delegate)) {
-        // The user registered a type adapter for Base class, so we prefer it over the
-        // reflective type adapter for the runtime type
-        chosen = delegate;
       } else {
-        // Use the type adapter for runtime type
-        chosen = runtimeTypeAdapter;
+        // The adapter for the declared type does not use reflection, but only a reflective adapter
+        // could be created for the runtime type, so keep the former
+        chosen = delegate;
       }
     }
     chosen.write(out, value);
