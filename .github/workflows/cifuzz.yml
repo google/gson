@@ -8,6 +8,8 @@ on:
       - '.mvn/**'
       - 'pom.xml'
       - 'gson/pom.xml'
+      # Also run when this workflow file itself changes
+      - '.github/workflows/cifuzz.yml'
 permissions: {}
 
 jobs:
