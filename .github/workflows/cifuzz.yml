@@ -1,5 +1,8 @@
 name: CIFuzz
-on: [pull_request]
+on:
+  pull_request:
+    paths:
+      - 'gson/src/main/java/**'
 permissions: {}
 
 jobs:
