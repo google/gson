@@ -16,6 +16,7 @@
 
 package com.google.gson;
 
+import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 
 /**
@@ -33,6 +34,11 @@ public interface JsonDeserializationContext {
    * JsonDeserializationContext)} method. Doing so will result in an infinite loop since Gson will
    * in-turn call the custom deserializer again.
    *
+   * <p>Since {@code Type} is not parameterized by T, this method is not type-safe and should be
+   * used carefully. If you are creating the {@code Type} from a {@link TypeToken}, prefer using
+   * {@link #deserialize(JsonElement, TypeToken)} instead since its return type is based on the
+   * {@code TypeToken} and is therefore more type-safe.
+   *
    * @param json the parse tree.
    * @param typeOfT type of the expected return value.
    * @param <T> The type of the deserialized object.
@@ -41,4 +47,23 @@ public interface JsonDeserializationContext {
    */
   @SuppressWarnings("TypeParameterUnusedInFormals")
   <T> T deserialize(JsonElement json, Type typeOfT) throws JsonParseException;
+
+  /**
+   * Invokes default deserialization on the specified object. It should never be invoked on the
+   * element received as a parameter of the {@link JsonDeserializer#deserialize(JsonElement, Type,
+   * JsonDeserializationContext)} method. Doing so will result in an infinite loop since Gson will
+   * in-turn call the custom deserializer again.
+   *
+   * <p>The default implementation delegates to {@link #deserialize(JsonElement, Type)}.
+   *
+   * @param json the parse tree.
+   * @param typeOfT type of the expected return value.
+   * @param <T> The type of the deserialized object.
+   * @return An object of type T.
+   * @throws JsonParseException if the parse tree does not contain expected data.
+   * @since $next-version$
+   */
+  default <T> T deserialize(JsonElement json, TypeToken<T> typeOfT) throws JsonParseException {
+    return deserialize(json, typeOfT.getType());
+  }
 }

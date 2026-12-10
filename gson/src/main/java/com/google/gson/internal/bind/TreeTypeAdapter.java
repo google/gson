@@ -214,5 +214,10 @@ public final class TreeTypeAdapter<T> extends SerializationDelegatingTypeAdapter
     public <R> R deserialize(JsonElement json, Type typeOfT) throws JsonParseException {
       return gson.fromJson(json, typeOfT);
     }
+
+    @Override
+    public <R> R deserialize(JsonElement json, TypeToken<R> typeOfT) throws JsonParseException {
+      return gson.fromJson(json, typeOfT);
+    }
   }
 }
