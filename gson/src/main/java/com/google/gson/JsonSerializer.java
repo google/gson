@@ -23,7 +23,7 @@ import java.lang.reflect.Type;
  * are not happy with the default serialization done by Gson. You will also need to register this
  * serializer through {@link GsonBuilder#registerTypeAdapter(Type, Object)}.
  *
- * <p>Let us look at example where defining a serializer will be useful. The {@code Id} class
+ * <p>Let us look at an example where defining a serializer will be useful. The {@code Id} class
  * defined below has two fields: {@code clazz} and {@code value}.
  *
  * <pre>
@@ -69,7 +69,7 @@ import java.lang.reflect.Type;
  * @author Inderjeet Singh
  * @author Joel Leitch
  * @param <T> type for which the serializer is being registered. It is possible that a serializer
- *     may be asked to serialize a specific generic type of the T.
+ *     may be asked to serialize a specific generic type of T.
  * @see GsonBuilder#registerTypeAdapter(Type, Object)
  */
 public interface JsonSerializer<T> {
