@@ -22,17 +22,22 @@ import static org.junit.Assert.assertThrows;
 import com.google.gson.common.TestTypes.BagOfPrimitives;
 import com.google.gson.internal.Streams;
 import com.google.gson.stream.JsonReader;
+import com.google.testing.junit.testparameterinjector.TestParameter;
+import com.google.testing.junit.testparameterinjector.TestParameterInjector;
 import java.io.CharArrayReader;
 import java.io.CharArrayWriter;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.StringReader;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 
 /**
  * Unit test for {@link JsonParser}
  *
  * @author Inderjeet Singh
  */
+@RunWith(TestParameterInjector.class)
 public class JsonParserTest {
 
   @Test
@@ -194,5 +199,47 @@ public class JsonParserTest {
         .startsWith("Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON");
     // Original strictness was kept
     assertThat(reader.getStrictness()).isEqualTo(strictness);
+  }
+
+  @Test
+  public void testStrictEmptyDocument(
+      @TestParameter(valuesProvider = GsonTest.EmptyDocumentProvider.class) String input) {
+    JsonReader strictReader = new JsonReader(new StringReader(input));
+    strictReader.setStrictness(Strictness.STRICT);
+    JsonSyntaxException e =
+        assertThrows(JsonSyntaxException.class, () -> JsonParser.parseReader(strictReader));
+    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(e).hasCauseThat().hasMessageThat().startsWith("End of input at line ");
+    assertThat(strictReader.getStrictness()).isEqualTo(Strictness.STRICT);
+
+    JsonReader legacyStrictReader = new JsonReader(new StringReader(input));
+    legacyStrictReader.setStrictness(Strictness.LEGACY_STRICT);
+    assertThat(JsonParser.parseReader(legacyStrictReader)).isEqualTo(JsonNull.INSTANCE);
+
+    JsonReader lenientReader = new JsonReader(new StringReader(input));
+    lenientReader.setStrictness(Strictness.LENIENT);
+    assertThat(JsonParser.parseReader(lenientReader)).isEqualTo(JsonNull.INSTANCE);
+  }
+
+  @Test
+  public void testTruncatedDocumentStrictness() throws IOException {
+    // In STRICT mode, truncated mid-document input throws instead of returning JsonNull.INSTANCE
+    JsonReader truncatedStrictReader = new JsonReader(new StringReader("["));
+    truncatedStrictReader.setStrictness(Strictness.STRICT);
+    truncatedStrictReader.beginArray();
+    JsonSyntaxException e =
+        assertThrows(
+            JsonSyntaxException.class, () -> JsonParser.parseReader(truncatedStrictReader));
+    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(e)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("End of input at line 1 column 2 path $[0]");
+
+    // In non-STRICT mode, legacy behavior still returns JsonNull.INSTANCE
+    JsonReader truncatedLenientReader = new JsonReader(new StringReader("["));
+    truncatedLenientReader.setStrictness(Strictness.LENIENT);
+    truncatedLenientReader.beginArray();
+    assertThat(JsonParser.parseReader(truncatedLenientReader)).isEqualTo(JsonNull.INSTANCE);
   }
 }

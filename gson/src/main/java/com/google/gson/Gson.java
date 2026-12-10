@@ -841,7 +841,8 @@ public final class Gson {
    * @param json the string from which the object is to be deserialized
    * @param classOfT the class of T
    * @return an object of type T from the string. Returns {@code null} if {@code json} is {@code
-   *     null} or if {@code json} is empty.
+   *     null} or if {@code json} is empty (unless this {@code Gson} instance uses {@link
+   *     Strictness#STRICT}; see {@link GsonBuilder#setStrictness(Strictness)}).
    * @throws JsonSyntaxException if json is not a valid representation for an object of type
    *     classOfT
    * @see #fromJson(Reader, Class)
@@ -869,7 +870,8 @@ public final class Gson {
    * @param json the string from which the object is to be deserialized
    * @param typeOfT The specific genericized type of src
    * @return an object of type T from the string. Returns {@code null} if {@code json} is {@code
-   *     null} or if {@code json} is empty.
+   *     null} or if {@code json} is empty (unless this {@code Gson} instance uses {@link
+   *     Strictness#STRICT}; see {@link GsonBuilder#setStrictness(Strictness)}).
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @see #fromJson(Reader, Type)
    * @see #fromJson(String, Class)
@@ -899,7 +901,8 @@ public final class Gson {
    * </pre>
    *
    * @return an object of type T from the string. Returns {@code null} if {@code json} is {@code
-   *     null} or if {@code json} is empty.
+   *     null} or if {@code json} is empty (unless this {@code Gson} instance uses {@link
+   *     Strictness#STRICT}; see {@link GsonBuilder#setStrictness(Strictness)}).
    * @throws JsonSyntaxException if json is not a valid representation for an object of the type
    *     typeOfT
    * @see #fromJson(Reader, TypeToken)
@@ -930,7 +933,9 @@ public final class Gson {
    * @param <T> the type of the desired object
    * @param json the reader producing the JSON from which the object is to be deserialized.
    * @param classOfT the class of T
-   * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF.
+   * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF
+   *     (unless this {@code Gson} instance uses {@link Strictness#STRICT}; see {@link
+   *     GsonBuilder#setStrictness(Strictness)}).
    * @throws JsonIOException if there was a problem reading from the Reader
    * @throws JsonSyntaxException if json is not a valid representation for an object of type
    *     classOfT
@@ -960,7 +965,9 @@ public final class Gson {
    * @param <T> the type of the desired object
    * @param json the reader producing JSON from which the object is to be deserialized
    * @param typeOfT The specific genericized type of src
-   * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF.
+   * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF
+   *     (unless this {@code Gson} instance uses {@link Strictness#STRICT}; see {@link
+   *     GsonBuilder#setStrictness(Strictness)}).
    * @throws JsonIOException if there was a problem reading from the Reader
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @since 1.2
@@ -991,7 +998,9 @@ public final class Gson {
    * new TypeToken&lt;Collection&lt;Foo&gt;&gt;(){}
    * </pre>
    *
-   * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF.
+   * @return an object of type T from the Reader. Returns {@code null} if {@code json} is at EOF
+   *     (unless this {@code Gson} instance uses {@link Strictness#STRICT}; see {@link
+   *     GsonBuilder#setStrictness(Strictness)}).
    * @throws JsonIOException if there was a problem reading from the Reader
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @see #fromJson(String, TypeToken)
@@ -1012,7 +1021,8 @@ public final class Gson {
 
   /**
    * Reads the next JSON value from {@code reader} and converts it to an object of type {@code
-   * typeOfT}. Returns {@code null}, if the {@code reader} is at EOF.
+   * typeOfT}. Returns {@code null} if the {@code reader} is at EOF, unless the effective strictness
+   * (see below) is {@link Strictness#STRICT}, in which case {@link JsonSyntaxException} is thrown.
    *
    * <p>Since {@code Type} is not parameterized by T, this method is not type-safe and should be
    * used carefully. If you are creating the {@code Type} from a {@link TypeToken}, prefer using
@@ -1036,7 +1046,8 @@ public final class Gson {
    * @param reader the reader whose next JSON value should be deserialized
    * @param typeOfT The specific genericized type of src
    * @return an object of type T from the JsonReader. Returns {@code null} if {@code reader} is at
-   *     EOF.
+   *     EOF, unless the effective strictness (see above) is {@link Strictness#STRICT}, in which
+   *     case {@link JsonSyntaxException} is thrown.
    * @throws JsonIOException if there was a problem reading from the JsonReader
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @see #fromJson(Reader, Type)
@@ -1050,9 +1061,11 @@ public final class Gson {
 
   /**
    * Reads the next JSON value from {@code reader} and converts it to an object of type {@code
-   * typeOfT}. Returns {@code null}, if the {@code reader} is at EOF. This method is useful if the
-   * specified object is a generic type. For non-generic objects, {@link #fromJson(JsonReader,
-   * Type)} can be called, or {@link TypeToken#get(Class)} can be used to create the type token.
+   * typeOfT}. Returns {@code null} if the {@code reader} is at EOF, unless the effective strictness
+   * (see below) is {@link Strictness#STRICT}, in which case {@link JsonSyntaxException} is thrown.
+   * This method is useful if the specified object is a generic type. For non-generic objects,
+   * {@link #fromJson(JsonReader, Type)} can be called, or {@link TypeToken#get(Class)} can be used
+   * to create the type token.
    *
    * <p>Unlike the other {@code fromJson} methods, no exception is thrown if the JSON data has
    * multiple top-level JSON elements, or if there is trailing data.
@@ -1076,7 +1089,8 @@ public final class Gson {
    * </pre>
    *
    * @return an object of type T from the JsonReader. Returns {@code null} if {@code reader} is at
-   *     EOF.
+   *     EOF, unless the effective strictness (see above) is {@link Strictness#STRICT}, in which
+   *     case {@link JsonSyntaxException} is thrown.
    * @throws JsonIOException if there was a problem reading from the JsonReader
    * @throws JsonSyntaxException if json is not a valid representation for an object of the type
    *     typeOfT
@@ -1116,9 +1130,9 @@ public final class Gson {
     } catch (EOFException e) {
       /*
        * For compatibility with Gson 1.5 and earlier, we return null for empty
-       * documents instead of throwing.
+       * documents instead of throwing, unless the reader's strictness is Strictness.STRICT.
        */
-      if (isEmpty) {
+      if (isEmpty && reader.getStrictness() != Strictness.STRICT) {
         return null;
       }
       throw new JsonSyntaxException(e);
@@ -1148,8 +1162,8 @@ public final class Gson {
    * @param json the root of the parse tree of {@link JsonElement}s from which the object is to be
    *     deserialized
    * @param classOfT The class of T
-   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code null}
-   *     or if {@code json} is empty.
+   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code
+   *     null}.
    * @throws JsonSyntaxException if json is not a valid representation for an object of type
    *     classOfT
    * @since 1.3
@@ -1174,8 +1188,8 @@ public final class Gson {
    * @param json the root of the parse tree of {@link JsonElement}s from which the object is to be
    *     deserialized
    * @param typeOfT The specific genericized type of src
-   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code null}
-   *     or if {@code json} is empty.
+   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code
+   *     null}.
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @since 1.3
    * @see #fromJson(Reader, Type)
@@ -1202,8 +1216,8 @@ public final class Gson {
    * new TypeToken&lt;Collection&lt;Foo&gt;&gt;(){}
    * </pre>
    *
-   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code null}
-   *     or if {@code json} is empty.
+   * @return an object of type T from the JSON. Returns {@code null} if {@code json} is {@code
+   *     null}.
    * @throws JsonSyntaxException if json is not a valid representation for an object of type typeOfT
    * @see #fromJson(Reader, TypeToken)
    * @see #fromJson(JsonElement, Class)
