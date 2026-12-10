@@ -361,4 +361,40 @@ public final class JsonTreeWriterTest {
     writer.endArray();
     assertThat(writer.get().toString()).isEqualTo("[" + finiteHuge + "]");
   }
+
+  @Test
+  public void testStrictWriterAcceptsLazilyParsedNumberAboveDoubleMax() throws IOException {
+    JsonTreeWriter writer = new JsonTreeWriter();
+    writer.setStrictness(Strictness.STRICT);
+    writer.beginArray();
+    boolean guaranteedValidJsonNumber = true;
+    writer.value(new LazilyParsedNumber("1E400", guaranteedValidJsonNumber));
+    writer.endArray();
+    assertThat(writer.get().toString()).isEqualTo("[1E400]");
+  }
+
+  @Test
+  public void testStrictWriterAcceptsLazilyParsedNumberFromStringAboveDoubleMax()
+      throws IOException {
+    // Read from a JSON string such as "1E400", so not guaranteed to be a valid JSON number
+    JsonTreeWriter writer = new JsonTreeWriter();
+    writer.setStrictness(Strictness.STRICT);
+    writer.beginArray();
+    writer.value(new LazilyParsedNumber("1E400"));
+    writer.endArray();
+    assertThat(writer.get().toString()).isEqualTo("[1E400]");
+  }
+
+  @Test
+  public void testStrictWriterRejectsNonFiniteLazilyParsedNumberFromString() throws IOException {
+    JsonTreeWriter writer = new JsonTreeWriter();
+    writer.setStrictness(Strictness.STRICT);
+    writer.beginArray();
+    for (String value : new String[] {"NaN", "Infinity", "-Infinity"}) {
+      LazilyParsedNumber number = new LazilyParsedNumber(value);
+      IllegalArgumentException e =
+          assertThrows(IllegalArgumentException.class, () -> writer.value(number));
+      assertThat(e).hasMessageThat().isEqualTo("JSON forbids NaN and infinities: " + value);
+    }
+  }
 }
