@@ -29,7 +29,7 @@ import org.junit.Test;
 public class LongSerializationPolicyTest {
 
   @Test
-  public void testDefaultLongSerialization() throws Exception {
+  public void testDefaultLongSerialization() {
     JsonElement element = LongSerializationPolicy.DEFAULT.serialize(1556L);
     assertThat(element.isJsonPrimitive()).isTrue();
 
@@ -57,7 +57,7 @@ public class LongSerializationPolicyTest {
   }
 
   @Test
-  public void testStringLongSerialization() throws Exception {
+  public void testStringLongSerialization() {
     JsonElement element = LongSerializationPolicy.STRING.serialize(1556L);
     assertThat(element.isJsonPrimitive()).isTrue();
 
