@@ -27,7 +27,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.common.TestTypes.Base;
 import com.google.gson.common.TestTypes.ClassWithBaseField;
+import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -210,6 +212,28 @@ public class CustomDeserializerTest {
     ClassWithBaseArray target = gson.fromJson(json, ClassWithBaseArray.class);
     assertThat(target.bases[0]).isNull();
     assertThat(target.bases[1]).isNull();
+  }
+
+  private static class Wrapper {
+    List<String> tags;
+  }
+
+  @Test
+  public void testDeserializeWithTypeToken() {
+    Gson gson =
+        new GsonBuilder()
+            .registerTypeAdapter(
+                Wrapper.class,
+                (JsonDeserializer<Wrapper>)
+                    (json, typeOfT, context) -> {
+                      Wrapper w = new Wrapper();
+                      TypeToken<List<String>> token = new TypeToken<List<String>>() {};
+                      w.tags = context.deserialize(json.getAsJsonObject().get("tags"), token);
+                      return w;
+                    })
+            .create();
+    Wrapper result = gson.fromJson("{\"tags\":[\"a\",\"b\",\"c\"]}", Wrapper.class);
+    assertThat(result.tags).containsExactly("a", "b", "c").inOrder();
   }
 
   private static final class ClassWithBaseArray {
