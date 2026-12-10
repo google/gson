@@ -570,6 +570,21 @@ public class DefaultTypeAdaptersTest {
     }
   }
 
+  @Test
+  public void testDefaultGregorianCalendarDeserializationInvalidField() {
+    Gson gson = new Gson();
+    String json =
+        "{\"year\":2147483648,\"month\":2,\"dayOfMonth\":11,\"hourOfDay\":14,\"minute\":29,\"second\":23}";
+    var e =
+        assertThrows(JsonSyntaxException.class, () -> gson.fromJson(json, GregorianCalendar.class));
+    assertThat(e).hasMessageThat().isEqualTo("Invalid GregorianCalendar value; at path $");
+    assertThat(e).hasCauseThat().isInstanceOf(ArithmeticException.class);
+    assertThat(e)
+        .hasCauseThat()
+        .hasMessageThat()
+        .isEqualTo("Invalid int value for field 'year': 2147483648");
+  }
+
   /** Uses {@link GsonBuilder#setDateFormat(int, int)} */
   @Test
   public void testDateSerializationWithStyle() {
