@@ -624,7 +624,7 @@ public final class JsonWriterTest {
               String candidate = prefix + intPart + fracPart + expPart + suffix;
               boolean expected = rfc8259Pattern.matcher(candidate).matches();
               assertWithMessage("isValidJsonNumber(\"%s\")", candidate)
-                  .that(JsonWriter.isValidJsonNumber(candidate))
+                  .that(LazilyParsedNumber.isValidJsonNumber(candidate))
                   .isEqualTo(expected);
             }
           }

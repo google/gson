@@ -221,14 +221,14 @@ public final class JsonTreeWriter extends JsonWriter {
       return nullValue();
     }
 
-    // BigDecimal, BigInteger and LazilyParsedNumber read from a JSON number are always valid JSON
-    // numbers (mirrors JsonWriter.value(Number)); their doubleValue() can overflow to Infinity
+    // BigDecimal, BigInteger and a LazilyParsedNumber holding a valid JSON number are always
+    // finite (mirrors JsonWriter.value(Number)); their doubleValue() can overflow to Infinity
     // even though the value is finite, so do not use it as the finiteness oracle for them.
     if (!isLenient()
         && !(value instanceof BigDecimal)
         && !(value instanceof BigInteger)
         && !(value instanceof LazilyParsedNumber
-            && ((LazilyParsedNumber) value).isGuaranteedValidJsonNumber())) {
+            && isValidJsonNumber((LazilyParsedNumber) value))) {
       double d = value.doubleValue();
       if (Double.isNaN(d) || Double.isInfinite(d)) {
         throw new IllegalArgumentException("JSON forbids NaN and infinities: " + value);
@@ -237,6 +237,11 @@ public final class JsonTreeWriter extends JsonWriter {
 
     put(new JsonPrimitive(value));
     return this;
+  }
+
+  private static boolean isValidJsonNumber(LazilyParsedNumber value) {
+    return value.isGuaranteedValidJsonNumber()
+        || LazilyParsedNumber.isValidJsonNumber(value.toString());
   }
 
   @CanIgnoreReturnValue
