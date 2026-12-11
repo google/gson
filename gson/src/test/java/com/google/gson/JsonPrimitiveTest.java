@@ -67,6 +67,35 @@ public class JsonPrimitiveTest {
   }
 
   @Test
+  public void testBooleanConstantsAndOf() {
+    assertThat(JsonPrimitive.TRUE.isBoolean()).isTrue();
+    assertThat(JsonPrimitive.TRUE.getAsBoolean()).isTrue();
+    MoreAsserts.assertEqualsAndHashCode(JsonPrimitive.TRUE, new JsonPrimitive(true));
+
+    assertThat(JsonPrimitive.FALSE.isBoolean()).isTrue();
+    assertThat(JsonPrimitive.FALSE.getAsBoolean()).isFalse();
+    MoreAsserts.assertEqualsAndHashCode(JsonPrimitive.FALSE, new JsonPrimitive(false));
+
+    assertThat(JsonPrimitive.of(true)).isSameInstanceAs(JsonPrimitive.TRUE);
+    assertThat(JsonPrimitive.of(false)).isSameInstanceAs(JsonPrimitive.FALSE);
+
+    assertThat(JsonParser.parseString("true")).isSameInstanceAs(JsonPrimitive.TRUE);
+    assertThat(JsonParser.parseString("false")).isSameInstanceAs(JsonPrimitive.FALSE);
+
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("t", true);
+    jsonObject.addProperty("f", false);
+    assertThat(jsonObject.get("t")).isSameInstanceAs(JsonPrimitive.TRUE);
+    assertThat(jsonObject.get("f")).isSameInstanceAs(JsonPrimitive.FALSE);
+
+    JsonArray jsonArray = new JsonArray();
+    jsonArray.add(true);
+    jsonArray.add(false);
+    assertThat(jsonArray.get(0)).isSameInstanceAs(JsonPrimitive.TRUE);
+    assertThat(jsonArray.get(1)).isSameInstanceAs(JsonPrimitive.FALSE);
+  }
+
+  @Test
   public void testParsingStringAsBoolean() {
     JsonPrimitive json = new JsonPrimitive("true");
 
@@ -128,6 +157,56 @@ public class JsonPrimitiveTest {
 
     // Integers can not handle exponents like this
     assertThrows(NumberFormatException.class, () -> json.getAsInt());
+  }
+
+  @Test
+  public void testBigDecimalNumericConversion() {
+    BigDecimal bigDecimal = new BigDecimal(10);
+    JsonPrimitive json = new JsonPrimitive(bigDecimal);
+    assertThat(json.getAsBigDecimal()).isSameInstanceAs(bigDecimal);
+
+    json = new JsonPrimitive(10);
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(10));
+
+    json = new JsonPrimitive(1.2);
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal("1.2"));
+
+    json = new JsonPrimitive(new BigInteger(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigDecimal()).isEqualTo(new BigDecimal(Long.MAX_VALUE + "0"));
+  }
+
+  @Test
+  public void testBigIntegerNumericConversion() {
+    BigInteger bigInteger = BigInteger.valueOf(10);
+    JsonPrimitive json = new JsonPrimitive(bigInteger);
+    assertThat(json.getAsBigInteger()).isSameInstanceAs(bigInteger);
+
+    bigInteger = new BigInteger(Long.MAX_VALUE + "0");
+    json = new JsonPrimitive(bigInteger);
+    assertThat(json.getAsBigInteger()).isSameInstanceAs(bigInteger);
+
+    json = new JsonPrimitive(10);
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal("10"));
+    assertThat(json.getAsBigInteger()).isEqualTo(BigInteger.valueOf(10));
+
+    json = new JsonPrimitive(new BigDecimal(Long.MAX_VALUE + "0"));
+    assertThat(json.getAsBigInteger()).isEqualTo(new BigInteger(Long.MAX_VALUE + "0"));
+
+    JsonPrimitive unsupportedDouble = new JsonPrimitive(1.0);
+    assertThrows(NumberFormatException.class, () -> unsupportedDouble.getAsBigInteger());
+
+    JsonPrimitive unsupportedBigDecimal1 = new JsonPrimitive(new BigDecimal("1.1"));
+    var e =
+        assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal1.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.1");
+
+    // Any non-integer BigDecimal (scale != 0) is rejected, even if it could be losslessly converted
+    // to BigInteger
+    JsonPrimitive unsupportedBigDecimal2 = new JsonPrimitive(new BigDecimal("1.0"));
+    e = assertThrows(NumberFormatException.class, () -> unsupportedBigDecimal2.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1.0");
   }
 
   @Test
@@ -325,6 +404,52 @@ public class JsonPrimitiveTest {
     // equals considers a large long equal to the double it loses precision to
     MoreAsserts.assertEqualsAndHashCode(
         new JsonPrimitive(9007199254740993L), new JsonPrimitive(9007199254740992.0));
+  }
+
+  /**
+   * Numbers parsed from JSON are backed by {@link LazilyParsedNumber}. Like two {@link BigDecimal}
+   * values, two such numbers should only be equal if their decimal values are equal, and not
+   * already if they are converted to the same {@code double} value.
+   */
+  @Test
+  public void testLazilyParsedNumberEquals() {
+    // Different integers above 2^53 which are converted to the same double value
+    assertThat(JsonParser.parseString("9007199254740993"))
+        .isNotEqualTo(JsonParser.parseString("9007199254740992"));
+    assertThat(JsonParser.parseString("{\"id\":12345678901234567891}"))
+        .isNotEqualTo(JsonParser.parseString("{\"id\":12345678901234567890}"));
+    // Different decimal numbers which are converted to the same double value
+    assertThat(new JsonPrimitive(new LazilyParsedNumber("0.1")))
+        .isNotEqualTo(new JsonPrimitive(new LazilyParsedNumber("0.10000000000000001")));
+    // Different numbers outside the double range
+    assertThat(new JsonPrimitive(new LazilyParsedNumber("1e400")))
+        .isNotEqualTo(new JsonPrimitive(new LazilyParsedNumber("2e400")));
+    assertThat(new JsonPrimitive(new LazilyParsedNumber("9007199254740993")))
+        .isNotEqualTo(new JsonPrimitive(new BigDecimal("9007199254740992")));
+
+    // Equal numbers with different representations
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new LazilyParsedNumber("1")),
+        new JsonPrimitive(new LazilyParsedNumber("1.0")));
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new LazilyParsedNumber("100")),
+        new JsonPrimitive(new LazilyParsedNumber("1e2")));
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new LazilyParsedNumber("-0")),
+        new JsonPrimitive(new LazilyParsedNumber("0.0")));
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new LazilyParsedNumber("9007199254740993")),
+        new JsonPrimitive(new BigDecimal("9007199254740993.00")));
+    MoreAsserts.assertEqualsAndHashCode(
+        JsonParser.parseString("[1e400]"), JsonParser.parseString("[10E399]"));
+
+    // Values which are not supported by BigDecimal are compared as double
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new LazilyParsedNumber("NaN")),
+        new JsonPrimitive(new LazilyParsedNumber("NaN")));
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new LazilyParsedNumber("-Infinity")),
+        new JsonPrimitive(new LazilyParsedNumber("-Infinity")));
   }
 
   @Test

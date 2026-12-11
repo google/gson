@@ -518,7 +518,7 @@ public final class JsonAdapterAnnotationOnClassesTest {
    * used (through {@link InstanceCreator}).
    *
    * <p><b>Important:</b> This situation is likely a rare corner case; the purpose of this test is
-   * to verify that Gson behaves reasonable, mainly that it does not cause a {@link
+   * to verify that Gson behaves reasonably, mainly that it does not cause a {@link
    * StackOverflowError} due to infinite recursion. This test is not intended to dictate an expected
    * behavior.
    */
@@ -553,7 +553,7 @@ public final class JsonAdapterAnnotationOnClassesTest {
    * specified with {@code @JsonAdapter} on a field of that class.
    *
    * <p><b>Important:</b> This situation is likely a rare corner case; the purpose of this test is
-   * to verify that Gson behaves reasonable, mainly that it does not cause a {@link
+   * to verify that Gson behaves reasonably, mainly that it does not cause a {@link
    * StackOverflowError} due to infinite recursion. This test is not intended to dictate an expected
    * behavior.
    */
@@ -594,7 +594,7 @@ public final class JsonAdapterAnnotationOnClassesTest {
    * also specified with {@code @JsonAdapter} on a field of that class.
    *
    * <p><b>Important:</b> This situation is likely a rare corner case; the purpose of this test is
-   * to verify that Gson behaves reasonable, mainly that it does not cause a {@link
+   * to verify that Gson behaves reasonably, mainly that it does not cause a {@link
    * StackOverflowError} due to infinite recursion. This test is not intended to dictate an expected
    * behavior.
    */

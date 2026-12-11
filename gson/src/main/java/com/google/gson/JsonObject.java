@@ -113,7 +113,7 @@ public final class JsonObject extends JsonElement {
    * @param value the boolean value associated with the member.
    */
   public void addProperty(String property, Boolean value) {
-    add(property, value == null ? JsonNull.INSTANCE : new JsonPrimitive(value));
+    add(property, value == null ? JsonNull.INSTANCE : JsonPrimitive.of(value));
   }
 
   /**
@@ -128,8 +128,8 @@ public final class JsonObject extends JsonElement {
   }
 
   /**
-   * Returns a set of members of this object. The set is ordered, and the order is in which the
-   * elements were added.
+   * Returns a set of members of this object. The set is ordered, and the order is the one in which
+   * the elements were added.
    *
    * @return a set of members of this object.
    */
@@ -138,7 +138,7 @@ public final class JsonObject extends JsonElement {
   }
 
   /**
-   * Returns a set of members key values.
+   * Returns a set of member key values.
    *
    * @return a set of member keys as Strings
    * @since 2.8.1

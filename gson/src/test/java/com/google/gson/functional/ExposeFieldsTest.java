@@ -28,7 +28,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Unit tests for the regarding functional "@Expose" type tests.
+ * Unit tests for functional "@Expose" type tests.
  *
  * @author Joel Leitch
  */

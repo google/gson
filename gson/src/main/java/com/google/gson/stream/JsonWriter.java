@@ -27,6 +27,7 @@ import static com.google.gson.stream.JsonScope.NONEMPTY_OBJECT;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.FormattingStyle;
 import com.google.gson.Strictness;
+import com.google.gson.internal.LazilyParsedNumber;
 import java.io.Closeable;
 import java.io.Flushable;
 import java.io.IOException;
@@ -37,7 +38,6 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Pattern;
 
 /**
  * Writes a JSON (<a href="https://www.ietf.org/rfc/rfc8259.txt">RFC 8259</a>) encoded value to a
@@ -160,10 +160,6 @@ import java.util.regex.Pattern;
  * @since 1.6
  */
 public class JsonWriter implements Closeable, Flushable {
-
-  // Syntax as defined by https://datatracker.ietf.org/doc/html/rfc8259#section-6
-  private static final Pattern VALID_JSON_NUMBER_PATTERN =
-      Pattern.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?");
 
   /*
    * From RFC 8259, "All Unicode characters may be placed within the
@@ -645,9 +641,13 @@ public class JsonWriter implements Closeable, Flushable {
         if (strictness != Strictness.LENIENT) {
           throw new IllegalArgumentException("Numeric values must be finite, but was " + string);
         }
-      } else if (numberClass != Float.class
-          && numberClass != Double.class
-          && !VALID_JSON_NUMBER_PATTERN.matcher(string).matches()) {
+      }
+      // Note: Non-finite Float and Double are already covered by string check above
+      else if (!(numberClass == Float.class
+          || numberClass == Double.class
+          || (numberClass == LazilyParsedNumber.class
+              && ((LazilyParsedNumber) value).isGuaranteedValidJsonNumber())
+          || isValidJsonNumber(string))) {
         throw new IllegalArgumentException(
             "String created by " + numberClass + " is not a valid JSON number: " + string);
       }
@@ -738,6 +738,70 @@ public class JsonWriter implements Closeable, Flushable {
         || c == BigInteger.class
         || c == AtomicInteger.class
         || c == AtomicLong.class;
+  }
+
+  /**
+   * Returns whether {@code s} is a valid JSON number according to <a
+   * href="https://datatracker.ietf.org/doc/html/rfc8259#section-6">RFC 8259 section 6</a>, matching
+   * the grammar {@code -?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?}.
+   */
+  static boolean isValidJsonNumber(String s) {
+    int length = s.length();
+    int i = s.startsWith("-") ? 1 : 0;
+    if (i == length) {
+      return false;
+    }
+
+    // Integer part: 0 | [1-9][0-9]*
+    char c = s.charAt(i);
+    if (c == '0') {
+      i++;
+    } else if (c >= '1' && c <= '9') {
+      while (++i < length && isAsciiDigit(s.charAt(i))) {}
+    } else {
+      return false;
+    }
+
+    if (i == length) {
+      return true;
+    }
+
+    // Optional fraction part: \.[0-9]+
+    c = s.charAt(i);
+    if (c == '.') {
+      if (++i == length || !isAsciiDigit(s.charAt(i))) {
+        return false;
+      }
+      while (++i < length && isAsciiDigit(s.charAt(i))) {}
+      if (i == length) {
+        return true;
+      }
+      c = s.charAt(i);
+    }
+
+    // Optional exponent part: [eE][-+]?[0-9]+
+    if (c == 'e' || c == 'E') {
+      if (++i == length) {
+        return false;
+      }
+      c = s.charAt(i);
+      if (c == '+' || c == '-') {
+        if (++i == length) {
+          return false;
+        }
+        c = s.charAt(i);
+      }
+      if (!isAsciiDigit(c)) {
+        return false;
+      }
+      while (++i < length && isAsciiDigit(s.charAt(i))) {}
+    }
+
+    return i == length;
+  }
+
+  private static boolean isAsciiDigit(char c) {
+    return c >= '0' && c <= '9';
   }
 
   private void string(String value) throws IOException {

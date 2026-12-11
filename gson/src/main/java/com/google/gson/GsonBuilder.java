@@ -211,9 +211,9 @@ public final class GsonBuilder {
   }
 
   /**
-   * Configures Gson to excludes all class fields that have the specified modifiers. By default,
-   * Gson will exclude all fields marked {@code transient} or {@code static}. This method will
-   * override that behavior.
+   * Configures Gson to exclude all class fields that have the specified modifiers. By default, Gson
+   * will exclude all fields marked {@code transient} or {@code static}. This method will override
+   * that behavior.
    *
    * <p>This is a convenience method which behaves as if an {@link ExclusionStrategy} which excludes
    * these fields was {@linkplain #setExclusionStrategies(ExclusionStrategy...) registered with this
@@ -279,7 +279,7 @@ public final class GsonBuilder {
    * this feature will only change the serialized form if the map key is a complex type (i.e.
    * non-primitive) in its <strong>serialized</strong> JSON form. The default implementation of map
    * serialization uses {@code toString()} on the key; however, when this is called then one of the
-   * following cases apply:
+   * following cases applies:
    *
    * <p><b>Maps as JSON objects</b>
    *
@@ -481,7 +481,7 @@ public final class GsonBuilder {
    * cache the result. It is not guaranteed that the strategy will be used again every time the
    * value of a field or a class is serialized or deserialized.
    *
-   * @param strategies the set of strategy object to apply during object (de)serialization.
+   * @param strategies the set of strategy objects to apply during object (de)serialization.
    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern
    * @since 1.4
    */
@@ -711,7 +711,7 @@ public final class GsonBuilder {
 
   /**
    * Configures Gson for custom serialization or deserialization. This method combines the
-   * registration of an {@link TypeAdapter}, {@link InstanceCreator}, {@link JsonSerializer}, and a
+   * registration of a {@link TypeAdapter}, {@link InstanceCreator}, {@link JsonSerializer}, and a
    * {@link JsonDeserializer}. It is best used when a single object {@code typeAdapter} implements
    * all the required interfaces for custom serialization with Gson. If a type adapter was
    * previously registered for the specified {@code type}, it is overwritten.
@@ -730,7 +730,7 @@ public final class GsonBuilder {
    *
    * @param type the type definition for the type adapter being registered
    * @param typeAdapter This object must implement at least one of the {@link TypeAdapter}, {@link
-   *     InstanceCreator}, {@link JsonSerializer}, and a {@link JsonDeserializer} interfaces.
+   *     InstanceCreator}, {@link JsonSerializer}, and {@link JsonDeserializer} interfaces.
    * @return a reference to this {@code GsonBuilder} object to fulfill the "Builder" pattern
    * @throws IllegalArgumentException if the type adapter being registered is for {@code Object}
    *     class or {@link JsonElement} or any of its subclasses
@@ -977,10 +977,8 @@ public final class GsonBuilder {
     factories.add(TypeAdapters.BIT_SET_FACTORY);
     factories.add(DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
     factories.add(TypeAdapters.CALENDAR_FACTORY);
-    TypeAdapterFactory javaTimeFactory = TypeAdapters.javaTimeTypeAdapterFactory();
-    if (javaTimeFactory != null) {
-      factories.add(javaTimeFactory);
-    }
+    factories.add(TypeAdapters.JAVA_TIME_FACTORY);
+    factories.add(TypeAdapters.JDK_OPTIONAL_FACTORY);
     factories.addAll(SqlTypesSupport.SQL_TYPE_FACTORIES);
     factories.add(ArrayTypeAdapter.FACTORY);
     factories.add(TypeAdapters.CLASS_FACTORY);

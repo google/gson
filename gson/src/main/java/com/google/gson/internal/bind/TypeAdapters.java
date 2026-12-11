@@ -23,6 +23,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
+import com.google.gson.internal.JsonReaderInternalAccess;
 import com.google.gson.internal.LazilyParsedNumber;
 import com.google.gson.internal.NumberLimits;
 import com.google.gson.internal.TroubleshootingGuide;
@@ -153,7 +154,7 @@ public final class TypeAdapters {
             in.nextNull();
             return null;
           } else if (peek == JsonToken.STRING) {
-            // support strings for compatibility with GSON 1.7
+            // support strings for compatibility with Gson 1.7
             return Boolean.parseBoolean(in.nextString());
           }
           return in.nextBoolean();
@@ -216,7 +217,9 @@ public final class TypeAdapters {
           if (value == null) {
             out.nullValue();
           } else {
-            out.value(value.byteValue());
+            // Always wrap as Number; don't use `JsonWriter#value(long)`, which widens number
+            Number byteNumber = value instanceof Byte ? value : value.byteValue();
+            out.value(byteNumber);
           }
         }
       };
@@ -251,7 +254,9 @@ public final class TypeAdapters {
           if (value == null) {
             out.nullValue();
           } else {
-            out.value(value.shortValue());
+            // Always wrap as Number; don't use `JsonWriter#value(long)`, which widens number
+            Number shortNumber = value instanceof Short ? value : value.shortValue();
+            out.value(shortNumber);
           }
         }
       };
@@ -279,7 +284,9 @@ public final class TypeAdapters {
           if (value == null) {
             out.nullValue();
           } else {
-            out.value(value.intValue());
+            // Always wrap as Number; don't use `JsonWriter#value(long)`, which widens number
+            Number intNumber = value instanceof Integer ? value : value.intValue();
+            out.value(intNumber);
           }
         }
       };
@@ -479,7 +486,7 @@ public final class TypeAdapters {
       if (strict) {
         checkValidFloatingPoint(floatValue);
       }
-      // For backward compatibility don't call `JsonWriter.value(float)` because that method has
+      // For backward compatibility don't call `JsonWriter#value(float)` because that method has
       // been newly added and not all custom JsonWriter implementations might override it yet
       Number floatNumber = value instanceof Float ? value : floatValue;
       out.value(floatNumber);
@@ -588,10 +595,15 @@ public final class TypeAdapters {
       new TypeAdapter<BigDecimal>() {
         @Override
         public BigDecimal read(JsonReader in) throws IOException {
-          if (in.peek() == JsonToken.NULL) {
+          JsonToken peeked = in.peek();
+          if (peeked == JsonToken.NULL) {
             in.nextNull();
             return null;
           }
+          if (peeked == JsonToken.NUMBER && JsonReaderInternalAccess.INSTANCE.isPeekedLong(in)) {
+            return BigDecimal.valueOf(in.nextLong());
+          }
+
           String s = in.nextString();
           try {
             return NumberLimits.parseBigDecimal(s);
@@ -614,10 +626,15 @@ public final class TypeAdapters {
       new TypeAdapter<BigInteger>() {
         @Override
         public BigInteger read(JsonReader in) throws IOException {
-          if (in.peek() == JsonToken.NULL) {
+          JsonToken peeked = in.peek();
+          if (peeked == JsonToken.NULL) {
             in.nextNull();
             return null;
           }
+          if (peeked == JsonToken.NUMBER && JsonReaderInternalAccess.INSTANCE.isPeekedLong(in)) {
+            return BigInteger.valueOf(in.nextLong());
+          }
+
           String s = in.nextString();
           try {
             return NumberLimits.parseBigInteger(s);
@@ -710,9 +727,6 @@ public final class TypeAdapters {
             return null;
           }
           String nextString = in.nextString();
-          if (nextString.equals("null")) {
-            return null;
-          }
           try {
             return new URL(nextString);
           } catch (MalformedURLException e) {
@@ -738,9 +752,6 @@ public final class TypeAdapters {
             return null;
           }
           String nextString = in.nextString();
-          if (nextString.equals("null")) {
-            return null;
-          }
           try {
             return new URI(nextString);
           } catch (URISyntaxException e) {
@@ -846,6 +857,8 @@ public final class TypeAdapters {
    * An abstract {@link TypeAdapter} for classes whose JSON serialization consists of a fixed set of
    * integer fields. That is the case for {@link Calendar} and the legacy serialization of various
    * {@code java.time} types.
+   *
+   * <p>This class handles {@code null}; subclasses don't have to use {@link #nullSafe()}.
    */
   abstract static class IntegerFieldsTypeAdapter<T> extends TypeAdapter<T> {
     private final List<String> fields;
@@ -854,8 +867,21 @@ public final class TypeAdapters {
       this.fields = Arrays.asList(fields);
     }
 
+    /**
+     * On deserialization: Creates an object from the integer values. Subclasses should use {@link
+     * Math#toIntExact(long)} and similar if necessary to prevent silent truncation.
+     *
+     * <p>Values have the same order as the field names provided to the {@linkplain
+     * #IntegerFieldsTypeAdapter(String[]) constructor}.
+     */
     abstract T create(long[] values);
 
+    /**
+     * On serialization: Extracts the integer values from the object.
+     *
+     * <p>Values must have the same order as the field names provided to the {@linkplain
+     * #IntegerFieldsTypeAdapter(String[]) constructor}.
+     */
     abstract long[] integerValues(T t);
 
     @Override
@@ -866,7 +892,7 @@ public final class TypeAdapters {
       }
       in.beginObject();
       long[] values = new long[fields.size()];
-      while (in.peek() != JsonToken.END_OBJECT) {
+      while (in.hasNext()) {
         String name = in.nextName();
         int index = fields.indexOf(name);
         if (index >= 0) {
@@ -935,11 +961,18 @@ public final class TypeAdapters {
             return null;
           }
           String locale = in.nextString();
+          if (locale.isEmpty()) {
+            return Locale.ROOT;
+          }
           // Keep empty parts, e.g. "_US" (no language) or "en__POSIX" (no country)
           String[] parts = locale.split("_", -1);
           String language = parts[0];
           String country = parts.length > 1 ? parts[1] : null;
           String variant = parts.length > 2 ? parts[2] : null;
+          if (language.isEmpty() && (country == null || country.isEmpty())) {
+            throw new JsonSyntaxException(
+                "Failed parsing '" + locale + "' as Locale; at path " + in.getPreviousPath());
+          }
           if (country == null && variant == null) {
             return new Locale(language);
           } else if (variant == null) {
@@ -964,21 +997,9 @@ public final class TypeAdapters {
 
   public static final TypeAdapterFactory ENUM_FACTORY = EnumTypeAdapter.FACTORY;
 
-  interface FactorySupplier {
-    TypeAdapterFactory get();
-  }
+  public static final TypeAdapterFactory JAVA_TIME_FACTORY = new JavaTimeTypeAdapterFactory();
 
-  public static TypeAdapterFactory javaTimeTypeAdapterFactory() {
-    try {
-      Class<?> javaTimeTypeAdapterFactoryClass =
-          Class.forName("com.google.gson.internal.bind.JavaTimeTypeAdapters");
-      FactorySupplier supplier =
-          (FactorySupplier) javaTimeTypeAdapterFactoryClass.getDeclaredConstructor().newInstance();
-      return supplier.get();
-    } catch (ReflectiveOperationException | LinkageError e) {
-      return null;
-    }
-  }
+  public static final TypeAdapterFactory JDK_OPTIONAL_FACTORY = JdkOptionalTypeAdapters.FACTORY;
 
   @SuppressWarnings("TypeParameterNaming")
   public static <TT> TypeAdapterFactory newFactory(
@@ -1057,8 +1078,8 @@ public final class TypeAdapters {
   }
 
   /**
-   * Returns a factory for all subtypes of {@code typeAdapter}. We do a runtime check to confirm
-   * that the deserialized type matches the type requested.
+   * Returns a factory for all subtypes of {@code clazz}. We do a runtime check to confirm that the
+   * deserialized type matches the type requested.
    */
   public static <T1> TypeAdapterFactory newTypeHierarchyFactory(
       Class<T1> clazz, TypeAdapter<T1> typeAdapter) {

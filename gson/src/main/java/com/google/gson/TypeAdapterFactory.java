@@ -19,7 +19,7 @@ package com.google.gson;
 import com.google.gson.reflect.TypeToken;
 
 /**
- * Creates type adapters for set of related types. Type adapter factories are most useful when
+ * Creates type adapters for a set of related types. Type adapter factories are most useful when
  * several types share similar structure in their JSON form.
  *
  * <h2>Examples</h2>
