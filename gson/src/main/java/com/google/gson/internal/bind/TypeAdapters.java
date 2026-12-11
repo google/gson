@@ -48,7 +48,6 @@ import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.StringTokenizer;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -965,24 +964,16 @@ public final class TypeAdapters {
           if (locale.isEmpty()) {
             return Locale.ROOT;
           }
-          StringTokenizer tokenizer = new StringTokenizer(locale, "_");
-          String language = null;
-          String country = null;
-          String variant = null;
-          if (tokenizer.hasMoreElements()) {
-            language = tokenizer.nextToken();
-          }
-          if (tokenizer.hasMoreElements()) {
-            country = tokenizer.nextToken();
-          }
-          if (tokenizer.hasMoreElements()) {
-            variant = tokenizer.nextToken();
-          }
-          if (language == null) {
+          // Keep empty parts, e.g. "_US" (no language) or "en__POSIX" (no country)
+          String[] parts = locale.split("_", -1);
+          String language = parts[0];
+          String country = parts.length > 1 ? parts[1] : null;
+          String variant = parts.length > 2 ? parts[2] : null;
+          if (language.isEmpty() && (country == null || country.isEmpty())) {
             throw new JsonSyntaxException(
                 "Failed parsing '" + locale + "' as Locale; at path " + in.getPreviousPath());
           }
-          if (country == null) {
+          if (country == null && variant == null) {
             return new Locale(language);
           } else if (variant == null) {
             return new Locale(language, country);
