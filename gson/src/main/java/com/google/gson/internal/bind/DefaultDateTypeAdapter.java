@@ -119,7 +119,7 @@ public final class DefaultDateTypeAdapter<T extends Date> extends TypeAdapter<T>
   private DefaultDateTypeAdapter(DateType<T> dateType, String datePattern) {
     this.dateType = Objects.requireNonNull(dateType);
     dateFormats.add(new SimpleDateFormat(datePattern, Locale.US));
-    if (!Locale.getDefault().equals(Locale.US)) {
+    if (!Locale.getDefault(Locale.Category.FORMAT).equals(Locale.US)) {
       dateFormats.add(new SimpleDateFormat(datePattern));
     }
   }
@@ -127,7 +127,7 @@ public final class DefaultDateTypeAdapter<T extends Date> extends TypeAdapter<T>
   private DefaultDateTypeAdapter(DateType<T> dateType, int dateStyle, int timeStyle) {
     this.dateType = Objects.requireNonNull(dateType);
     dateFormats.add(DateFormat.getDateTimeInstance(dateStyle, timeStyle, Locale.US));
-    if (!Locale.getDefault().equals(Locale.US)) {
+    if (!Locale.getDefault(Locale.Category.FORMAT).equals(Locale.US)) {
       dateFormats.add(DateFormat.getDateTimeInstance(dateStyle, timeStyle));
     }
     if (JavaVersion.isJava9OrLater()) {
