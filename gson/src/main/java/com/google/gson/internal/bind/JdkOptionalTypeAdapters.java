@@ -17,6 +17,7 @@
 package com.google.gson.internal.bind;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
@@ -121,7 +122,11 @@ final class JdkOptionalTypeAdapters {
                 isPresent = in.nextBoolean();
                 break;
               case "value":
-                value = in.nextInt();
+                try {
+                  value = in.nextInt();
+                } catch (NumberFormatException e) {
+                  throw new JsonSyntaxException(e);
+                }
                 break;
               default:
                 in.skipValue();
@@ -156,7 +161,11 @@ final class JdkOptionalTypeAdapters {
                 isPresent = in.nextBoolean();
                 break;
               case "value":
-                value = in.nextLong();
+                try {
+                  value = in.nextLong();
+                } catch (NumberFormatException e) {
+                  throw new JsonSyntaxException(e);
+                }
                 break;
               default:
                 in.skipValue();
