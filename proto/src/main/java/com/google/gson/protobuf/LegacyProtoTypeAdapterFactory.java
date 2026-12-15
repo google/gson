@@ -43,7 +43,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -170,7 +169,7 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
         Descriptor descriptor) {
       ImmutableMap.Builder<String, FieldDescriptor> builder = ImmutableMap.builder();
       for (FieldDescriptor fieldDescriptor : descriptor.getFields()) {
-        builder.put(javaName(fieldDescriptor.getName()), fieldDescriptor);
+        builder.put(javaFieldName(fieldDescriptor), fieldDescriptor);
       }
       return builder.buildOrThrow();
     }
@@ -179,7 +178,7 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
         Descriptor descriptor) {
       ImmutableMap.Builder<String, OneofDescriptor> builder = ImmutableMap.builder();
       for (OneofDescriptor oneofDescriptor : descriptor.getOneofs()) {
-        builder.put(javaName(oneofDescriptor.getName()), oneofDescriptor);
+        builder.put(javaOneofName(oneofDescriptor), oneofDescriptor);
       }
       return builder.buildOrThrow();
     }
@@ -196,8 +195,60 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
       return builder.buildOrThrow();
     }
 
-    private static String javaName(String name) {
-      return CaseFormat.LOWER_UNDERSCORE.to(CaseFormat.LOWER_CAMEL, name);
+    // The names below follow what protoc's Java code generator does, see `FieldName`,
+    // `IsForbidden` and `UnderscoresToCamelCase` in src/google/protobuf/compiler/java/names.cc and
+    // helpers.cc in the protobuf repository. The private instance field is this name followed by
+    // `_`. A plain lower_underscore to lowerCamel conversion is not enough: protoc capitalizes a
+    // letter that follows a digit (`sha256sum` -> `sha256Sum`) and keeps capital letters that are
+    // already in the proto name (`fooBar` -> `fooBar`).
+
+    // Names, in UpperCamel form, that protoc decorates with a trailing `_` because their accessors
+    // would collide with methods of the base classes.
+    private static final ImmutableSet<String> FORBIDDEN_FIELD_NAMES =
+        ImmutableSet.of(
+            "Class",
+            "DefaultInstanceForType",
+            "ParserForType",
+            "SerializedSize",
+            "AllFields",
+            "DescriptorForType",
+            "InitializationErrorString",
+            "UnknownFields",
+            "CachedSize");
+
+    private static String javaFieldName(FieldDescriptor fieldDescriptor) {
+      String protoName = fieldDescriptor.getName();
+      String name = underscoresToCamelCase(protoName, false);
+      if (FORBIDDEN_FIELD_NAMES.contains(underscoresToCamelCase(protoName, true))) {
+        name += "_";
+      }
+      return name;
+    }
+
+    private static String javaOneofName(OneofDescriptor oneofDescriptor) {
+      return underscoresToCamelCase(oneofDescriptor.getName(), false);
+    }
+
+    private static String underscoresToCamelCase(String input, boolean capitalizeNextLetter) {
+      StringBuilder result = new StringBuilder(input.length());
+      for (int i = 0; i < input.length(); i++) {
+        char c = input.charAt(i);
+        if (c >= 'a' && c <= 'z') {
+          result.append(capitalizeNextLetter ? (char) (c - 'a' + 'A') : c);
+          capitalizeNextLetter = false;
+        } else if (c >= 'A' && c <= 'Z') {
+          // The first letter is made lower case unless told to capitalize it; capital letters after
+          // the first are kept as they are.
+          result.append(i == 0 && !capitalizeNextLetter ? (char) (c - 'A' + 'a') : c);
+          capitalizeNextLetter = false;
+        } else if (c >= '0' && c <= '9') {
+          result.append(c);
+          capitalizeNextLetter = true;
+        } else {
+          capitalizeNextLetter = true;
+        }
+      }
+      return result.toString();
     }
 
     // The field `private int bitField0_` tracks presence for the first 32 fields that have
@@ -411,7 +462,15 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
     }
 
     private String readFieldName(JsonReader in) throws IOException {
-      String fieldName = in.nextName();
+      String name = in.nextName();
+      // Translate the name without its trailing underscores and append them again afterwards. They
+      // are part of the Java field name rather than word separators, and there can be more than
+      // one, for example `class__` for a proto field `class`.
+      int end = name.length();
+      while (end > 0 && name.charAt(end - 1) == '_') {
+        end--;
+      }
+      String fieldName = name.substring(0, end);
       String translatedName;
       switch (fieldNamingPolicy) {
         case IDENTITY:
@@ -432,10 +491,7 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
         default:
           throw new AssertionError(fieldNamingPolicy);
       }
-      if (fieldName.endsWith("_") && !translatedName.endsWith("_")) {
-        translatedName += "_";
-      }
-      return translatedName;
+      return translatedName + name.substring(end);
     }
 
     @Override
@@ -451,16 +507,18 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
       for (int i = 0; i < bitFieldCount; i++) {
         writeFieldName(out, "bitField" + i + "_").value(bitFields[i]);
       }
+      Descriptor descriptor = message.getDescriptorForType();
+      // The generated class declares the Java fields for all oneofs before the ones for the other
+      // proto fields, so that is also the order in which RTAF writes them.
+      for (OneofDescriptor oneofDescriptor : descriptor.getRealOneofs()) {
+        writeOneofFields(out, message, oneofDescriptor);
+      }
       // Consistently with RTAF, we write all fields, regardless of presence.
-      List<FieldDescriptor> fields = message.getDescriptorForType().getFields();
-      for (int i = 0; i < fields.size(); i++) {
-        FieldDescriptor fieldDescriptor = fields.get(i);
-        OneofDescriptor containingOneof = fieldDescriptor.getRealContainingOneof();
-        if (containingOneof != null) {
-          i = writeOneofFields(out, message, fields, i, containingOneof);
+      for (FieldDescriptor fieldDescriptor : descriptor.getFields()) {
+        if (fieldDescriptor.getRealContainingOneof() != null) {
           continue;
         }
-        writeFieldName(out, javaName(fieldDescriptor.getName()) + "_");
+        writeFieldName(out, javaFieldName(fieldDescriptor) + "_");
         if (fieldDescriptor.getType() == FieldDescriptor.Type.MESSAGE
             && fieldDescriptor.hasPresence()
             && !message.hasField(fieldDescriptor)) {
@@ -584,30 +642,13 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
       out.endObject();
     }
 
-    private int writeOneofFields(
-        JsonWriter out,
-        Message message,
-        List<FieldDescriptor> messageFields,
-        int firstOneofIndex,
-        OneofDescriptor containingOneof)
+    private void writeOneofFields(JsonWriter out, Message message, OneofDescriptor oneofDescriptor)
         throws IOException {
-      // gather all fields that are in the same oneof
-      int i;
-      for (i = firstOneofIndex;
-          i < messageFields.size()
-              && messageFields.get(i).getRealContainingOneof() == containingOneof;
-          i++) {}
-      int lastOneofIndex = i - 1;
       // Determine which of the oneof fields is set, if any.
-      FieldDescriptor presentField =
-          IntStream.rangeClosed(firstOneofIndex, lastOneofIndex)
-              .mapToObj(messageFields::get)
-              .filter(field -> message.hasField(field))
-              .findFirst()
-              .orElse(null);
+      FieldDescriptor presentField = message.getOneofFieldDescriptor(oneofDescriptor);
       // For a oneof `foo_bar`, a legacy proto class has two fields: `int fooBarCase_` and `Object
       // fooBar_`. Write these based on `presentField`.
-      String javaName = javaName(containingOneof.getName());
+      String javaName = javaOneofName(oneofDescriptor);
       writeFieldName(out, javaName + "Case_")
           .value(presentField == null ? 0 : presentField.getNumber());
       writeFieldName(out, javaName + "_");
@@ -616,7 +657,6 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
       } else {
         writeField(out, message.getField(presentField), presentField);
       }
-      return lastOneofIndex;
     }
 
     private void writeByteString(JsonWriter out, ByteString byteString) throws IOException {
