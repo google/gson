@@ -112,6 +112,40 @@ public class DefaultDateTypeAdapterTest {
   }
 
   @Test
+  public void testParsingWithSeparateFormatLocale() throws Exception {
+    Locale defaultLocale = Locale.getDefault();
+    Locale displayLocale = Locale.getDefault(Locale.Category.DISPLAY);
+    Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
+    TimeZone defaultTimeZone = TimeZone.getDefault();
+    try {
+      TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+      Locale.setDefault(Locale.US);
+      Locale.setDefault(Locale.Category.FORMAT, Locale.FRANCE);
+
+      TypeAdapterFactory pattern = DateType.DATE.createAdapterFactory("dd MMMM yyyy");
+      assertParsed("01 janvier 1970", pattern);
+      assertFormatted("01 January 1970", pattern);
+      assertFrenchInputAndUsOutput(
+          DateFormat.DEFAULT, DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
+      assertFrenchInputAndUsOutput(
+          DateFormat.LONG, DateType.DATE.createAdapterFactory(DateFormat.LONG, DateFormat.LONG));
+    } finally {
+      Locale.setDefault(defaultLocale);
+      Locale.setDefault(Locale.Category.DISPLAY, displayLocale);
+      Locale.setDefault(Locale.Category.FORMAT, formatLocale);
+      TimeZone.setDefault(defaultTimeZone);
+    }
+  }
+
+  private static void assertFrenchInputAndUsOutput(int style, TypeAdapterFactory factory)
+      throws IOException {
+    Date date = new Date(0);
+    assertParsed(DateFormat.getDateTimeInstance(style, style, Locale.FRANCE).format(date), factory);
+    String expected = DateFormat.getDateTimeInstance(style, style, Locale.US).format(date);
+    assertThat(dateAdapter(factory).toJson(date)).isEqualTo(toLiteral(expected));
+  }
+
+  @Test
   public void testParsingDatesFormattedWithUsLocale() throws Exception {
     TimeZone defaultTimeZone = TimeZone.getDefault();
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
