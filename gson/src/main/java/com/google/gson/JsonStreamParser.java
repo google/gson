@@ -26,9 +26,8 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 
 /**
- * A streaming parser that allows reading of multiple {@link JsonElement}s from the specified reader
- * asynchronously. The JSON data is parsed in lenient mode, see also {@link
- * JsonReader#setStrictness(Strictness)}.
+ * A streaming parser that allows reading of multiple {@link JsonElement}s from the specified reader.
+ * The JSON data is parsed in lenient mode; see also {@link JsonReader#setStrictness(Strictness)}.
  *
  * <p>This class is not thread-safe; concurrent accesses to it must be externally synchronized. For
  * example, code that calls {@link #hasNext()} and then {@link #next()} needs to synchronize
