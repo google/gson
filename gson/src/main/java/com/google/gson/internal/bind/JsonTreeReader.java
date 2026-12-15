@@ -22,11 +22,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.internal.LazilyParsedNumber;
+import com.google.gson.internal.NumberLimits;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
@@ -273,7 +277,46 @@ public final class JsonTreeReader extends JsonReader {
     }
     long result;
     try {
-      result = primitive.getAsLong();
+      if (primitive.isNumber()) {
+        Number number = primitive.getAsNumber();
+        if (number instanceof BigDecimal) {
+          try {
+            result = ((BigDecimal) number).longValueExact();
+          } catch (ArithmeticException e) {
+            NumberFormatException exception = new NumberFormatException(e.getMessage());
+            exception.initCause(e);
+            throw exception;
+          }
+        } else if (number instanceof BigInteger) {
+          BigInteger bigInteger = (BigInteger) number;
+          if (bigInteger.bitLength() >= 64) {
+            throw new NumberFormatException("Value out of range for long: " + bigInteger);
+          }
+          result = bigInteger.longValue();
+        } else if (number instanceof LazilyParsedNumber) {
+          try {
+            result = Long.parseLong(number.toString());
+          } catch (NumberFormatException ignored) {
+            try {
+              result = NumberLimits.parseBigDecimal(number.toString()).longValueExact();
+            } catch (ArithmeticException e) {
+              NumberFormatException exception = new NumberFormatException(e.getMessage());
+              exception.initCause(e);
+              throw exception;
+            }
+          }
+        } else if (number instanceof Double || number instanceof Float) {
+          double doubleValue = number.doubleValue();
+          result = (long) doubleValue;
+          if (result != doubleValue || doubleValue >= 0x1p63) {
+            throw new NumberFormatException("Expected a long but was " + number);
+          }
+        } else {
+          result = primitive.getAsLong();
+        }
+      } else {
+        result = primitive.getAsLong();
+      }
     } catch (NumberFormatException e) {
       throw numberFormatException("Expected a long but was " + primitive.getAsString(), e);
     }
@@ -297,7 +340,50 @@ public final class JsonTreeReader extends JsonReader {
     }
     int result;
     try {
-      result = primitive.getAsInt();
+      if (primitive.isNumber()) {
+        Number number = primitive.getAsNumber();
+        if (number instanceof BigDecimal) {
+          try {
+            result = ((BigDecimal) number).intValueExact();
+          } catch (ArithmeticException e) {
+            NumberFormatException exception = new NumberFormatException(e.getMessage());
+            exception.initCause(e);
+            throw exception;
+          }
+        } else if (number instanceof BigInteger) {
+          BigInteger bigInteger = (BigInteger) number;
+          if (bigInteger.bitLength() >= 32) {
+            throw new NumberFormatException("Value out of range for int: " + bigInteger);
+          }
+          result = bigInteger.intValue();
+        } else if (number instanceof LazilyParsedNumber) {
+          try {
+            result = Integer.parseInt(number.toString());
+          } catch (NumberFormatException ignored) {
+            try {
+              result = NumberLimits.parseBigDecimal(number.toString()).intValueExact();
+            } catch (ArithmeticException e) {
+              NumberFormatException exception = new NumberFormatException(e.getMessage());
+              exception.initCause(e);
+              throw exception;
+            }
+          }
+        } else if (number instanceof Double || number instanceof Float) {
+          double doubleValue = number.doubleValue();
+          result = (int) doubleValue;
+          if (result != doubleValue) {
+            throw new NumberFormatException("Expected an int but was " + number);
+          }
+        } else {
+          long longValue = number.longValue();
+          if (longValue < Integer.MIN_VALUE || longValue > Integer.MAX_VALUE) {
+            throw new NumberFormatException("Value out of range for int: " + longValue);
+          }
+          result = (int) longValue;
+        }
+      } else {
+        result = primitive.getAsInt();
+      }
     } catch (NumberFormatException e) {
       throw numberFormatException("Expected an int but was " + primitive.getAsString(), e);
     }

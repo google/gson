@@ -22,12 +22,15 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.common.MoreAsserts;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
@@ -296,5 +299,241 @@ public class JsonTreeReaderTest {
             "setNestingLimit(int)",
             "getNestingLimit()");
     MoreAsserts.assertOverridesMethods(JsonReader.class, JsonTreeReader.class, ignoredMethods);
+  }
+
+  @Test
+  public void testNextIntThrowsForFractionalDouble() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", 42.123);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    NumberFormatException e = assertThrows(NumberFormatException.class, () -> reader.nextInt());
+    assertThat(e).hasMessageThat().contains("Expected an int but was 42.123");
+    assertThat(e).hasMessageThat().contains("path $.value");
+  }
+
+  @Test
+  public void testNextLongThrowsForFractionalDouble() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", 42.123);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    NumberFormatException e = assertThrows(NumberFormatException.class, () -> reader.nextLong());
+    assertThat(e).hasMessageThat().contains("Expected a long but was 42.123");
+    assertThat(e).hasMessageThat().contains("path $.value");
+  }
+
+  @Test
+  public void testNextLongThrowsForDoubleAtLongMaxPlusOne() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", 0x1p63);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    NumberFormatException e = assertThrows(NumberFormatException.class, () -> reader.nextLong());
+    assertThat(e).hasMessageThat().contains("Expected a long but was");
+    assertThat(e).hasMessageThat().contains("path $.value");
+
+    JsonObject jsonObject2 = new JsonObject();
+    jsonObject2.addProperty("value", 0x1p63f);
+    JsonTreeReader reader2 = new JsonTreeReader(jsonObject2);
+    reader2.beginObject();
+    assertThat(reader2.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader2.nextLong());
+
+    JsonObject jsonObject3 = new JsonObject();
+    jsonObject3.addProperty("value", -0x1p63);
+    JsonTreeReader reader3 = new JsonTreeReader(jsonObject3);
+    reader3.beginObject();
+    assertThat(reader3.nextName()).isEqualTo("value");
+    assertThat(reader3.nextLong()).isEqualTo(Long.MIN_VALUE);
+  }
+
+  @Test
+  public void testNextIntThrowsForDoubleAtIntMaxPlusOne() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", 0x1p31);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    NumberFormatException e = assertThrows(NumberFormatException.class, () -> reader.nextInt());
+    assertThat(e).hasMessageThat().contains("Expected an int but was");
+    assertThat(e).hasMessageThat().contains("path $.value");
+
+    JsonObject jsonObject2 = new JsonObject();
+    jsonObject2.addProperty("value", -0x1p31);
+    JsonTreeReader reader2 = new JsonTreeReader(jsonObject2);
+    reader2.beginObject();
+    assertThat(reader2.nextName()).isEqualTo("value");
+    assertThat(reader2.nextInt()).isEqualTo(Integer.MIN_VALUE);
+  }
+
+  @Test
+  public void testNextIntAndLongAcceptIntegralDouble() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("i", 42.0);
+    jsonObject.addProperty("l", -7.0);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("i");
+    assertThat(reader.nextInt()).isEqualTo(42);
+    assertThat(reader.nextName()).isEqualTo("l");
+    assertThat(reader.nextLong()).isEqualTo(-7L);
+  }
+
+  @Test
+  public void testNextIntThrowsForLongOverflow() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("foo", 10000000000L);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("foo");
+    NumberFormatException e = assertThrows(NumberFormatException.class, () -> reader.nextInt());
+    assertThat(e).hasMessageThat().contains("Expected an int but was 10000000000");
+    assertThat(e).hasMessageThat().contains("path $.foo");
+  }
+
+  @Test
+  public void testNextLongAcceptsLongValue() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("foo", 10000000000L);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("foo");
+    assertThat(reader.nextLong()).isEqualTo(10000000000L);
+  }
+
+  @Test
+  public void testNextLongBigDecimal() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", new BigDecimal("9223372036854775807"));
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    assertThat(reader.nextLong()).isEqualTo(Long.MAX_VALUE);
+
+    JsonObject jsonObject2 = new JsonObject();
+    jsonObject2.addProperty("value", new BigDecimal("9223372036854775807.5"));
+    JsonTreeReader reader2 = new JsonTreeReader(jsonObject2);
+    reader2.beginObject();
+    assertThat(reader2.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader2.nextLong());
+
+    JsonObject jsonObject3 = new JsonObject();
+    jsonObject3.addProperty("value", new BigDecimal("9223372036854775808"));
+    JsonTreeReader reader3 = new JsonTreeReader(jsonObject3);
+    reader3.beginObject();
+    assertThat(reader3.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader3.nextLong());
+
+    JsonObject jsonObject4 = new JsonObject();
+    jsonObject4.addProperty("value", new BigDecimal("42.123"));
+    JsonTreeReader reader4 = new JsonTreeReader(jsonObject4);
+    reader4.beginObject();
+    assertThat(reader4.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader4.nextLong());
+  }
+
+  @Test
+  public void testNextIntBigDecimalAndBigInteger() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", new BigDecimal("2147483647"));
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    assertThat(reader.nextInt()).isEqualTo(Integer.MAX_VALUE);
+
+    JsonObject jsonObject2 = new JsonObject();
+    jsonObject2.addProperty("value", new BigDecimal("2147483648"));
+    JsonTreeReader reader2 = new JsonTreeReader(jsonObject2);
+    reader2.beginObject();
+    assertThat(reader2.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader2.nextInt());
+
+    JsonObject jsonObject3 = new JsonObject();
+    jsonObject3.addProperty("value", new BigDecimal("42.5"));
+    JsonTreeReader reader3 = new JsonTreeReader(jsonObject3);
+    reader3.beginObject();
+    assertThat(reader3.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader3.nextInt());
+
+    JsonObject jsonObject4 = new JsonObject();
+    jsonObject4.addProperty("value", BigInteger.valueOf(42));
+    JsonTreeReader reader4 = new JsonTreeReader(jsonObject4);
+    reader4.beginObject();
+    assertThat(reader4.nextName()).isEqualTo("value");
+    assertThat(reader4.nextInt()).isEqualTo(42);
+
+    JsonObject jsonObject5 = new JsonObject();
+    jsonObject5.addProperty("value", BigInteger.valueOf(2147483648L));
+    JsonTreeReader reader5 = new JsonTreeReader(jsonObject5);
+    reader5.beginObject();
+    assertThat(reader5.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader5.nextInt());
+  }
+
+  @Test
+  public void testNextLongBigInteger() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("value", BigInteger.valueOf(Long.MAX_VALUE));
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    assertThat(reader.nextLong()).isEqualTo(Long.MAX_VALUE);
+
+    JsonObject jsonObject2 = new JsonObject();
+    jsonObject2.addProperty("value", BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.ONE));
+    JsonTreeReader reader2 = new JsonTreeReader(jsonObject2);
+    reader2.beginObject();
+    assertThat(reader2.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader2.nextLong());
+  }
+
+  @Test
+  public void testNextIntAndLongLazilyParsedNumber() throws IOException {
+    JsonObject jsonObject = JsonParser.parseString("{\"value\": 42.123}").getAsJsonObject();
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader.nextInt());
+
+    JsonObject jsonObject2 = JsonParser.parseString("{\"value\": 42.123}").getAsJsonObject();
+    JsonTreeReader reader2 = new JsonTreeReader(jsonObject2);
+    reader2.beginObject();
+    assertThat(reader2.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader2.nextLong());
+
+    JsonObject jsonObject3 = JsonParser.parseString("{\"value\": 42}").getAsJsonObject();
+    JsonTreeReader reader3 = new JsonTreeReader(jsonObject3);
+    reader3.beginObject();
+    assertThat(reader3.nextName()).isEqualTo("value");
+    assertThat(reader3.nextInt()).isEqualTo(42);
+
+    JsonObject jsonObject4 = JsonParser.parseString("{\"value\": 10000000000}").getAsJsonObject();
+    JsonTreeReader reader4 = new JsonTreeReader(jsonObject4);
+    reader4.beginObject();
+    assertThat(reader4.nextName()).isEqualTo("value");
+    assertThat(reader4.nextLong()).isEqualTo(10000000000L);
+
+    JsonObject jsonObject5 = JsonParser.parseString("{\"value\": 10000000000}").getAsJsonObject();
+    JsonTreeReader reader5 = new JsonTreeReader(jsonObject5);
+    reader5.beginObject();
+    assertThat(reader5.nextName()).isEqualTo("value");
+    assertThrows(NumberFormatException.class, () -> reader5.nextInt());
+  }
+
+  @Test
+  public void testNextIntAndLongAcceptMinValues() throws IOException {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("l", Long.MIN_VALUE);
+    jsonObject.addProperty("i", Integer.MIN_VALUE);
+    JsonTreeReader reader = new JsonTreeReader(jsonObject);
+    reader.beginObject();
+    assertThat(reader.nextName()).isEqualTo("l");
+    assertThat(reader.nextLong()).isEqualTo(Long.MIN_VALUE);
+    assertThat(reader.nextName()).isEqualTo("i");
+    assertThat(reader.nextInt()).isEqualTo(Integer.MIN_VALUE);
   }
 }
