@@ -79,6 +79,9 @@ public final class LegacyProtoTypeAdapterFactoryTest {
                   .build())
           .put("ManyOptionals with nothing set", TestManyOptionals.getDefaultInstance())
           .put(
+              "ManyOptionals with bit 31 set",
+              TestManyOptionals.newBuilder().setOptionalX32(32).build())
+          .put(
               "ManyOptionals with some fields set to their defaults",
               TestManyOptionals.newBuilder()
                   .setOptionalX1(0)

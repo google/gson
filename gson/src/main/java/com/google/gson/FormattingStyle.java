@@ -82,7 +82,7 @@ public final class FormattingStyle {
   /**
    * Creates a {@link FormattingStyle} with the specified newline setting.
    *
-   * <p>It can be used to accommodate certain OS convention, for example hardcode {@code "\n"} for
+   * <p>It can be used to accommodate certain OS conventions, for example hardcode {@code "\n"} for
    * Linux and macOS, {@code "\r\n"} for Windows, or call {@link java.lang.System#lineSeparator()}
    * to match the current OS.
    *

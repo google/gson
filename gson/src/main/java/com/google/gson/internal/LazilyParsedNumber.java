@@ -28,12 +28,26 @@ import java.math.BigDecimal;
 @SuppressWarnings("serial") // ignore warning about missing serialVersionUID
 public final class LazilyParsedNumber extends Number implements Comparable<LazilyParsedNumber> {
   private final String value;
+  private final boolean guaranteedValidJsonNumber;
+
+  public LazilyParsedNumber(String value, boolean guaranteedValidJsonNumber) {
+    this.value = value;
+    this.guaranteedValidJsonNumber = guaranteedValidJsonNumber;
+  }
 
   /**
    * @param value must not be null
    */
   public LazilyParsedNumber(String value) {
-    this.value = value;
+    this(value, false);
+  }
+
+  /**
+   * Returns whether the number value returned by {@link #toString()} is guaranteed to be a valid
+   * JSON number. {@code false} if this cannot be guaranteed.
+   */
+  public boolean isGuaranteedValidJsonNumber() {
+    return guaranteedValidJsonNumber;
   }
 
   private BigDecimal asBigDecimal() {

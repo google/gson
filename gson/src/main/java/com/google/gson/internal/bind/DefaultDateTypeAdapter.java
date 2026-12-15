@@ -30,7 +30,6 @@ import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.text.DateFormat;
 import java.text.ParseException;
-import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -47,7 +46,7 @@ import java.util.TimeZone;
  * capture the current default {@link Locale} and {@link TimeZone} when they are created. Therefore
  * avoid storing factories obtained from {@link DateType} in {@code static} fields, since they only
  * create a single adapter instance and its behavior would then depend on when Gson classes are
- * loaded first, and which default {@code Locale} and {@code TimeZone} was used at that point.
+ * loaded first, and which default {@code Locale} and {@code TimeZone} were used at that point.
  *
  * @author Inderjeet Singh
  * @author Joel Leitch
@@ -179,7 +178,7 @@ public final class DefaultDateTypeAdapter<T extends Date> extends TypeAdapter<T>
     }
 
     try {
-      return ISO8601Utils.parse(s, new ParsePosition(0));
+      return ISO8601Utils.parseFully(s);
     } catch (ParseException e) {
       throw new JsonSyntaxException(
           "Failed parsing '" + s + "' as Date; at path " + in.getPreviousPath(), e);

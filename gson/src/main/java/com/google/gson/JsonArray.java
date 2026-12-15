@@ -84,7 +84,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * @since 2.4
    */
   public void add(Boolean bool) {
-    elements.add(bool == null ? JsonNull.INSTANCE : new JsonPrimitive(bool));
+    elements.add(bool == null ? JsonNull.INSTANCE : JsonPrimitive.of(bool));
   }
 
   /**
@@ -169,7 +169,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * the left (subtracts one from their indices). Returns the element that was removed from the
    * array.
    *
-   * @param index index the index of the element to be removed
+   * @param index the index of the element to be removed
    * @return the element previously at the specified position
    * @throws IndexOutOfBoundsException if the specified index is outside the array bounds
    * @since 2.3
@@ -245,7 +245,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * method calls {@link JsonElement#getAsNumber()} on the element, therefore any of the exceptions
    * declared by that method can occur.
    *
-   * @return this element as a number if it is single element array.
+   * @return this element as a number if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -258,7 +258,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * method calls {@link JsonElement#getAsString()} on the element, therefore any of the exceptions
    * declared by that method can occur.
    *
-   * @return this element as a String if it is single element array.
+   * @return this element as a String if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -271,7 +271,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * calls {@link JsonElement#getAsDouble()} on the element, therefore any of the exceptions
    * declared by that method can occur.
    *
-   * @return this element as a double if it is single element array.
+   * @return this element as a double if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -284,7 +284,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * This method calls {@link JsonElement#getAsBigDecimal()} on the element, therefore any of the
    * exceptions declared by that method can occur.
    *
-   * @return this element as a {@link BigDecimal} if it is single element array.
+   * @return this element as a {@link BigDecimal} if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    * @since 1.2
    */
@@ -298,7 +298,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * This method calls {@link JsonElement#getAsBigInteger()} on the element, therefore any of the
    * exceptions declared by that method can occur.
    *
-   * @return this element as a {@link BigInteger} if it is single element array.
+   * @return this element as a {@link BigInteger} if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    * @since 1.2
    */
@@ -312,7 +312,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * calls {@link JsonElement#getAsFloat()} on the element, therefore any of the exceptions declared
    * by that method can occur.
    *
-   * @return this element as a float if it is single element array.
+   * @return this element as a float if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -325,7 +325,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * calls {@link JsonElement#getAsLong()} on the element, therefore any of the exceptions declared
    * by that method can occur.
    *
-   * @return this element as a long if it is single element array.
+   * @return this element as a long if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -338,7 +338,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * calls {@link JsonElement#getAsInt()} on the element, therefore any of the exceptions declared
    * by that method can occur.
    *
-   * @return this element as an integer if it is single element array.
+   * @return this element as an integer if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -351,7 +351,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * method calls {@link JsonElement#getAsByte()} on the element, therefore any of the exceptions
    * declared by that method can occur.
    *
-   * @return this element as a primitive byte if it is single element array.
+   * @return this element as a primitive byte if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -364,7 +364,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * method calls {@link JsonElement#getAsCharacter()} on the element, therefore any of the
    * exceptions declared by that method can occur.
    *
-   * @return this element as a character if it is single element array.
+   * @return this element as a character if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    * @deprecated This method is misleading, as it does not get this element as a char but rather as
    *     a string's first character.
@@ -380,7 +380,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * method calls {@link JsonElement#getAsShort()} on the element, therefore any of the exceptions
    * declared by that method can occur.
    *
-   * @return this element as a primitive short if it is single element array.
+   * @return this element as a primitive short if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override
@@ -393,7 +393,7 @@ public final class JsonArray extends JsonElement implements Iterable<JsonElement
    * calls {@link JsonElement#getAsBoolean()} on the element, therefore any of the exceptions
    * declared by that method can occur.
    *
-   * @return this element as a boolean if it is single element array.
+   * @return this element as a boolean if it is a single element array.
    * @throws IllegalStateException if the array is empty or has more than one element.
    */
   @Override

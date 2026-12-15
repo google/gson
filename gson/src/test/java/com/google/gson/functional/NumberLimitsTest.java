@@ -84,6 +84,18 @@ public class NumberLimitsTest {
     assertThat(new JsonPrimitive("1e9999").getAsBigDecimal()).isEqualTo(new BigDecimal("1e9999"));
     assertThat(new JsonPrimitive("1e-9999").getAsBigDecimal()).isEqualTo(new BigDecimal("1e-9999"));
 
+    // BigInteger to BigDecimal does not enforce limits
+    assertThat(new JsonPrimitive(new BigInteger("1".repeat(MAX_LENGTH + 10))).getAsBigDecimal())
+        .isEqualTo(new BigDecimal("1".repeat(MAX_LENGTH + 10)));
+
+    // BigInteger to BigInteger and BigDecimal to BigDecimal are not restricted by limits
+    BigInteger bigInteger = new BigInteger("1".repeat(MAX_LENGTH + 10));
+    assertThat(new JsonPrimitive(bigInteger).getAsBigInteger()).isSameInstanceAs(bigInteger);
+    BigDecimal bigDecimal = new BigDecimal("1".repeat(MAX_LENGTH + 10));
+    assertThat(new JsonPrimitive(bigDecimal).getAsBigDecimal()).isSameInstanceAs(bigDecimal);
+    bigDecimal = new BigDecimal("1e100000");
+    assertThat(new JsonPrimitive(bigDecimal).getAsBigDecimal()).isSameInstanceAs(bigDecimal);
+
     JsonPrimitive number1 = new JsonPrimitive("1".repeat(MAX_LENGTH + 1));
     NumberFormatException e =
         assertThrows(NumberFormatException.class, () -> number1.getAsBigDecimal());
@@ -107,6 +119,15 @@ public class NumberLimitsTest {
     assertThat(e)
         .hasMessageThat()
         .isEqualTo("Number string too large: 111111111111111111111111111111...");
+
+    // These are actually rejected because `JsonPrimitive#getAsBigInteger()` requires `scale == 0`
+    JsonPrimitive number5 = new JsonPrimitive(new BigDecimal("1e10000"));
+    e = assertThrows(NumberFormatException.class, () -> number5.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1E+10000");
+
+    JsonPrimitive number6 = new JsonPrimitive(new BigDecimal("1e-10000"));
+    e = assertThrows(NumberFormatException.class, () -> number6.getAsBigInteger());
+    assertThat(e).hasMessageThat().isEqualTo("Invalid BigInteger: 1E-10000");
   }
 
   @Test

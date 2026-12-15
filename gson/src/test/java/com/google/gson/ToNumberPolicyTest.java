@@ -33,7 +33,7 @@ public class ToNumberPolicyTest {
     ToNumberStrategy strategy = ToNumberPolicy.DOUBLE;
     assertThat(strategy.readNumber(fromString("10.1"))).isEqualTo(10.1);
     assertThat(strategy.readNumber(fromString("3.141592653589793238462643383279")))
-        .isEqualTo(3.141592653589793D);
+        .isEqualTo(3.141592653589793);
 
     MalformedJsonException e =
         assertThrows(MalformedJsonException.class, () -> strategy.readNumber(fromString("1e400")));
@@ -59,10 +59,23 @@ public class ToNumberPolicyTest {
   @Test
   public void testLongOrDouble() throws IOException {
     ToNumberStrategy strategy = ToNumberPolicy.LONG_OR_DOUBLE;
-    assertThat(strategy.readNumber(fromString("10"))).isEqualTo(10L);
-    assertThat(strategy.readNumber(fromString("10.1"))).isEqualTo(10.1);
+
+    Number number = strategy.readNumber(fromString("10"));
+    assertThat(number).isEqualTo(10L);
+    // Explicitly check number type because Truth compares numbers leniently
+    assertThat(number).isInstanceOf(Long.class);
+
+    number = strategy.readNumber(fromString("10.1"));
+    assertThat(number).isEqualTo(10.1);
+    assertThat(number).isInstanceOf(Double.class);
+
     assertThat(strategy.readNumber(fromString("3.141592653589793238462643383279")))
-        .isEqualTo(3.141592653589793D);
+        .isEqualTo(3.141592653589793);
+    assertThat(strategy.readNumber(fromString("1e23"))).isEqualTo(1e23);
+
+    assertThat(strategy.readNumber(fromString("\"10\""))).isEqualTo(10);
+    // Number as string which is not a valid JSON number but which is accepted by `Long#parseLong`
+    assertThat(strategy.readNumber(fromString("\"+10\""))).isEqualTo(10);
 
     Exception e =
         assertThrows(MalformedJsonException.class, () -> strategy.readNumber(fromString("1e400")));
