@@ -1,5 +1,15 @@
 name: CIFuzz
-on: [pull_request]
+on:
+  pull_request:
+    paths:
+      - 'gson/src/main/java/**'
+      # Also run for Maven config changes to notice problems with the oss-fuzz build setup fast,
+      # for example incompatible Maven plugins
+      - '.mvn/**'
+      - 'pom.xml'
+      - 'gson/pom.xml'
+      # Also run when this workflow file itself changes
+      - '.github/workflows/cifuzz.yml'
 permissions: {}
 
 jobs:
