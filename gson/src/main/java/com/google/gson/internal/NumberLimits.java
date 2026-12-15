@@ -4,8 +4,8 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 
 /**
- * This class enforces limits on numbers parsed from JSON to avoid potential performance problems
- * when extremely large numbers are used.
+ * Enforces limits on numbers read from or written to JSON. The parsing limits prevent performance
+ * problems with extremely large numbers.
  */
 public final class NumberLimits {
   private NumberLimits() {}
@@ -32,5 +32,14 @@ public final class NumberLimits {
   public static BigInteger parseBigInteger(String s) throws NumberFormatException {
     checkNumberStringLength(s);
     return new BigInteger(s);
+  }
+
+  public static void checkValidFloatingPoint(double value) {
+    if (Double.isNaN(value) || Double.isInfinite(value)) {
+      throw new IllegalArgumentException(
+          value
+              + " is not a valid double value as per JSON specification. To override this"
+              + " behavior, use GsonBuilder.serializeSpecialFloatingPointValues() method.");
+    }
   }
 }
