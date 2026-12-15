@@ -21,6 +21,7 @@ import static java.lang.Math.toIntExact;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonSyntaxException;
+import com.google.gson.Strictness;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.internal.JsonReaderInternalAccess;
@@ -31,6 +32,7 @@ import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
+import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -461,6 +463,11 @@ public final class TypeAdapters {
         }
       };
 
+  private static boolean isNonFiniteDouble(String number) {
+    double d = Double.parseDouble(number);
+    return Double.isNaN(d) || Double.isInfinite(d);
+  }
+
   private static class FloatAdapter extends TypeAdapter<Number> {
     private final boolean strict;
 
@@ -473,6 +480,17 @@ public final class TypeAdapters {
       if (in.peek() == JsonToken.NULL) {
         in.nextNull();
         return null;
+      }
+      if (in.peek() == JsonToken.NUMBER) {
+        // Parse directly as float; going through double would round twice and could be off by
+        // one ulp
+        String number = in.nextString();
+        float result = Float.parseFloat(number);
+        // Same strictness check as JsonReader.nextDouble(), which is bypassed by nextString()
+        if (in.getStrictness() != Strictness.LENIENT && isNonFiniteDouble(number)) {
+          throw new MalformedJsonException("JSON forbids NaN and infinities: " + result);
+        }
+        return result;
       }
       return (float) in.nextDouble();
     }
