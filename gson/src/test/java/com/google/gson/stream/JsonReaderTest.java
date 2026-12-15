@@ -133,6 +133,20 @@ public final class JsonReaderTest {
   }
 
   @Test
+  public void testStrictModeFailsToParseUnescapedControlCharacterWithSkipValue()
+      throws IOException {
+    JsonReader reader = new JsonReader(reader("[\"\t\"]"));
+    reader.setStrictness(Strictness.STRICT);
+    reader.beginArray();
+
+    IOException expected = assertThrows(IOException.class, reader::skipValue);
+    assertThat(expected)
+        .hasMessageThat()
+        .startsWith(
+            "Unescaped control characters (\\u0000-\\u001F) are not allowed in strict mode");
+  }
+
+  @Test
   public void testStrictModeAllowsOtherControlCharacters() throws IOException {
     // JSON specification only forbids control characters U+0000 - U+001F, other control characters
     // should be allowed
@@ -183,6 +197,26 @@ public final class JsonReaderTest {
     readerName.setStrictness(Strictness.STRICT);
     readerName.beginObject();
     expected = assertThrows(IOException.class, readerName::nextName);
+    assertThat(expected).hasMessageThat().startsWith(unpairedSurrogate.expectedExceptionMessage);
+  }
+
+  @Test
+  public void testStrictModeRejectsUnpairedSurrogatesWithSkipValue(
+      @TestParameter(valuesProvider = UnpairedSurrogatesProvider.class)
+          UnpairedSurrogatesProvider.UnpairedSurrogate unpairedSurrogate)
+      throws IOException {
+    String json = '"' + unpairedSurrogate.stringContent + '"';
+
+    JsonReader reader = new JsonReader(reader("[" + json + "]"));
+    reader.setStrictness(Strictness.STRICT);
+    reader.beginArray();
+    IOException expected = assertThrows(IOException.class, reader::skipValue);
+    assertThat(expected).hasMessageThat().startsWith(unpairedSurrogate.expectedExceptionMessage);
+
+    JsonReader readerName = new JsonReader(reader("{" + json + ":1}"));
+    readerName.setStrictness(Strictness.STRICT);
+    readerName.beginObject();
+    expected = assertThrows(IOException.class, readerName::skipValue);
     assertThat(expected).hasMessageThat().startsWith(unpairedSurrogate.expectedExceptionMessage);
   }
 
