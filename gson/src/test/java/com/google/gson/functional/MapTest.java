@@ -798,6 +798,36 @@ public class MapTest {
   }
 
   @Test
+  public void testBooleanKeyWithCustomAdapterAndComplexKeys() {
+    Gson gson =
+        new GsonBuilder()
+            .enableComplexMapKeySerialization()
+            .registerTypeAdapter(Boolean.class, booleanAsYesNoAdapter())
+            .create();
+
+    TypeToken<Map<Boolean, String>> type = new TypeToken<>() {};
+    Map<Boolean, String> map = newMap(true, "enabled", false, "disabled");
+
+    assertThat(gson.toJson(map, type.getType()))
+        .isEqualTo("{\"Y\":\"enabled\",\"N\":\"disabled\"}");
+    assertThat(gson.fromJson("{\"Y\":\"enabled\",\"N\":\"disabled\"}", type)).isEqualTo(map);
+    assertThat(gson.fromJson("[[\"Y\",\"enabled\"],[\"N\",\"disabled\"]]", type)).isEqualTo(map);
+  }
+
+  @Test
+  public void testBooleanKeyWithCustomAdapterWithoutComplexKeys() {
+    Gson gson =
+        new GsonBuilder().registerTypeAdapter(Boolean.class, booleanAsYesNoAdapter()).create();
+
+    TypeToken<Map<Boolean, String>> type = new TypeToken<>() {};
+    Map<Boolean, String> map = newMap(true, "enabled", false, "disabled");
+
+    assertThat(gson.toJson(map, type.getType()))
+        .isEqualTo("{\"true\":\"enabled\",\"false\":\"disabled\"}");
+    assertThat(gson.fromJson("{\"true\":\"enabled\",\"false\":\"disabled\"}", type)).isEqualTo(map);
+  }
+
+  @Test
   public void testMapDeserializationWithDuplicateKeys() {
     Type type = new TypeToken<Map<String, Integer>>() {}.getType();
     var e = assertThrows(JsonSyntaxException.class, () -> gson.fromJson("{'a':1,'a':2}", type));
@@ -850,6 +880,20 @@ public class MapTest {
             "b", newMap("kb1", "vb1", "kb2", "vb2"));
     String json = "{'a':{'ka1':'va1','ka2':'va2'},'b':{'kb1':'vb1','kb2':'vb2'}}";
     assertThat(gson.fromJson(json, type)).isEqualTo(map);
+  }
+
+  private static TypeAdapter<Boolean> booleanAsYesNoAdapter() {
+    return new TypeAdapter<Boolean>() {
+      @Override
+      public Boolean read(JsonReader in) throws IOException {
+        return in.nextString().equals("Y");
+      }
+
+      @Override
+      public void write(JsonWriter out, Boolean value) throws IOException {
+        out.value(value ? "Y" : "N");
+      }
+    };
   }
 
   private static <K, V> Map<K, V> newMap(K key1, V value1, K key2, V value2) {

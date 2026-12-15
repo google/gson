@@ -153,9 +153,17 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
 
   /** Returns a type adapter that writes the value as a string. */
   private TypeAdapter<?> getKeyAdapter(Gson context, Type keyType) {
-    return (keyType == boolean.class || keyType == Boolean.class)
-        ? TypeAdapters.BOOLEAN_AS_STRING
-        : context.getAdapter(TypeToken.get(keyType));
+    if (keyType == boolean.class || keyType == Boolean.class) {
+      if (!complexMapKeySerialization) {
+        return TypeAdapters.BOOLEAN_AS_STRING;
+      }
+      TypeAdapter<?> adapter = context.getAdapter(TypeToken.get(keyType));
+      @SuppressWarnings("ReferenceEquality")
+      boolean isBuiltInAdapter = adapter == TypeAdapters.BOOLEAN;
+      // Keep the string form unless a custom adapter is registered
+      return isBuiltInAdapter ? TypeAdapters.BOOLEAN_AS_STRING : adapter;
+    }
+    return context.getAdapter(TypeToken.get(keyType));
   }
 
   private final class Adapter<K, V> extends TypeAdapter<Map<K, V>> {
