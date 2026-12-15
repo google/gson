@@ -125,8 +125,9 @@ public final class JsonParser {
    * there is trailing data.
    *
    * <p>If the {@linkplain JsonReader#getStrictness() strictness of the reader} is {@link
-   * Strictness#STRICT}, that strictness will be used for parsing. Otherwise the strictness will be
-   * temporarily changed to {@link Strictness#LENIENT} and will be restored once this method
+   * Strictness#STRICT}, that strictness will be used for parsing, and an empty document will throw
+   * {@link JsonSyntaxException} instead of returning {@link JsonNull}. Otherwise the strictness
+   * will be temporarily changed to {@link Strictness#LENIENT} and will be restored once this method
    * returns.
    *
    * @throws JsonParseException if there is an IOException or if the specified text is not valid

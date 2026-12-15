@@ -21,6 +21,7 @@ import com.google.gson.JsonIOException;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonSyntaxException;
+import com.google.gson.Strictness;
 import com.google.gson.internal.bind.JsonElementTypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -49,9 +50,9 @@ public final class Streams {
     } catch (EOFException e) {
       /*
        * For compatibility with Gson 1.5 and earlier, we return a JsonNull for
-       * empty documents instead of throwing.
+       * empty documents instead of throwing, unless the reader's strictness is Strictness.STRICT.
        */
-      if (isEmpty) {
+      if (isEmpty && reader.getStrictness() != Strictness.STRICT) {
         return JsonNull.INSTANCE;
       }
       // The stream ended prematurely so it is likely a syntax error.
