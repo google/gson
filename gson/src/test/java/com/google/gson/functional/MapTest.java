@@ -795,6 +795,25 @@ public class MapTest {
     map.put(true, "a");
     map.put(false, "b");
     assertThat(gson.fromJson(json, new TypeToken<Map<Boolean, String>>() {})).isEqualTo(map);
+
+    // Test null key
+    json = "[[null, \"a\"]]";
+    map = new LinkedHashMap<>();
+    map.put(null, "a");
+    assertThat(gson.fromJson(json, new TypeToken<Map<Boolean, String>>() {})).isEqualTo(map);
+  }
+
+  @Test
+  public void testBooleanKeySerialization() {
+    // Must use `enableComplexMapKeySerialization()`, otherwise map keys are serialized
+    // with `String#valueOf`
+    Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
+    Map<Boolean, Integer> map = new LinkedHashMap<>();
+    map.put(true, 1);
+    map.put(false, 2);
+    map.put(null, 3);
+    assertThat(gson.toJson(map, new TypeToken<Map<Boolean, Integer>>() {}.getType()))
+        .isEqualTo("{\"true\":1,\"false\":2,\"null\":3}");
   }
 
   @Test

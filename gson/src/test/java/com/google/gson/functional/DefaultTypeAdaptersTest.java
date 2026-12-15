@@ -273,6 +273,9 @@ public class DefaultTypeAdaptersTest {
     String json = '"' + uuidValue + '"';
     UUID target = gson.fromJson(json, UUID.class);
     assertThat(target.toString()).isEqualTo(uuidValue);
+
+    var e = assertThrows(JsonSyntaxException.class, () -> gson.fromJson("\"invalid\"", UUID.class));
+    assertThat(e.getMessage()).isEqualTo("Failed parsing 'invalid' as UUID; at path $");
   }
 
   @Test

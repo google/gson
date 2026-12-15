@@ -22,6 +22,7 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.internal.bind.DefaultDateTypeAdapter.DateType;
@@ -105,6 +106,10 @@ public class DefaultDateTypeAdapterTest {
       assertParsed(
           DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.FULL).format(date),
           DateType.DATE.createAdapterFactory(DateFormat.FULL, DateFormat.FULL));
+
+      String pattern = "EEEE d MMMM y, HH:mm:ss zzzz";
+      assertParsed(
+          new SimpleDateFormat(pattern).format(date), DateType.DATE.createAdapterFactory(pattern));
     } finally {
       TimeZone.setDefault(defaultTimeZone);
       Locale.setDefault(defaultLocale);
@@ -130,6 +135,11 @@ public class DefaultDateTypeAdapterTest {
       assertParsed(
           "Thursday, January 1, 1970 0:00:00 AM UTC",
           DateType.DATE.createAdapterFactory(DateFormat.FULL, DateFormat.FULL));
+
+      String pattern = "EEEE, MMMM d, y, h:mm:ss a zzzz";
+      assertParsed(
+          new SimpleDateFormat(pattern, Locale.US).format(new Date(0)),
+          DateType.DATE.createAdapterFactory(pattern));
     } finally {
       TimeZone.setDefault(defaultTimeZone);
       Locale.setDefault(defaultLocale);
@@ -192,6 +202,13 @@ public class DefaultDateTypeAdapterTest {
     IllegalStateException e =
         assertThrows(IllegalStateException.class, () -> adapter.fromJson("{}"));
     assertThat(e).hasMessageThat().startsWith("Expected a string but was BEGIN_OBJECT");
+  }
+
+  @Test
+  public void testDeserializeInvalid() {
+    TypeAdapter<Date> adapter = dateAdapter(DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
+    var e = assertThrows(JsonSyntaxException.class, () -> adapter.fromJson("\"invalid\""));
+    assertThat(e).hasMessageThat().isEqualTo("Failed parsing 'invalid' as Date; at path $");
   }
 
   @Test

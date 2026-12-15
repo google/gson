@@ -540,6 +540,8 @@ public class PrimitiveTest {
     LazilyParsedNumber expected = new LazilyParsedNumber("1.5");
     LazilyParsedNumber actual = gson.fromJson("1.5", LazilyParsedNumber.class);
     assertThat(actual).isEqualTo(expected);
+
+    assertThat(gson.fromJson("null", LazilyParsedNumber.class)).isNull();
   }
 
   @Test
@@ -765,6 +767,8 @@ public class PrimitiveTest {
     // Test with an integer and ensure it's still a number
     result = gson.toJson(2);
     assertThat(result).isEqualTo("2");
+
+    assertThat(gson.toJson(null, Long.class)).isEqualTo("null");
   }
 
   @Test
@@ -775,6 +779,8 @@ public class PrimitiveTest {
     gson = new GsonBuilder().setLongSerializationPolicy(LongSerializationPolicy.STRING).create();
     value = gson.fromJson("\"25\"", long.class);
     assertThat(value).isEqualTo(25);
+
+    assertThat(gson.fromJson("null", long.class)).isNull();
   }
 
   @Test

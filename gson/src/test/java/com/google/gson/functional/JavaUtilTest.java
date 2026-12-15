@@ -17,8 +17,10 @@
 package com.google.gson.functional;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
 import java.util.Currency;
 import java.util.Properties;
 import org.junit.Before;
@@ -44,6 +46,13 @@ public class JavaUtilTest {
     target = gson.fromJson("{'value':null}", CurrencyHolder.class);
     assertThat(target.value).isNull();
     assertThat(gson.toJson(target)).isEqualTo("{}");
+
+    var e =
+        assertThrows(
+            JsonSyntaxException.class, () -> gson.fromJson("\"gson-invalid\"", Currency.class));
+    assertThat(e)
+        .hasMessageThat()
+        .isEqualTo("Failed parsing 'gson-invalid' as Currency; at path $");
   }
 
   private static class CurrencyHolder {
