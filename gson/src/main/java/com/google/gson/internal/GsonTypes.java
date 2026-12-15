@@ -269,6 +269,22 @@ public final class GsonTypes {
   }
 
   /**
+   * Returns the upper bound if {@code type} is a wildcard, otherwise returns {@code type}.
+   *
+   * <p>Wildcards are useless for resolving supertypes and type variables, but the upper bound has
+   * the same raw type and can be used instead.
+   */
+  private static Type wildcardToUpperBound(Type type) {
+    if (type instanceof WildcardType) {
+      Type[] bounds = ((WildcardType) type).getUpperBounds();
+      // Currently the JLS only permits one bound for wildcards so using first bound is safe
+      assert bounds.length == 1;
+      return bounds[0];
+    }
+    return type;
+  }
+
+  /**
    * Returns the generic form of {@code supertype}. For example, if this is {@code
    * ArrayList<String>}, this returns {@code Iterable<String>} given the input {@code
    * Iterable.class}.
@@ -276,14 +292,7 @@ public final class GsonTypes {
    * @param supertype a superclass of, or interface implemented by, this.
    */
   private static Type getSupertype(Type context, Class<?> contextRawType, Class<?> supertype) {
-    if (context instanceof WildcardType) {
-      // Wildcards are useless for resolving supertypes. As the upper bound has the same raw type,
-      // use it instead
-      Type[] bounds = ((WildcardType) context).getUpperBounds();
-      // Currently the JLS only permits one bound for wildcards so using first bound is safe
-      assert bounds.length == 1;
-      context = bounds[0];
-    }
+    context = wildcardToUpperBound(context);
     if (!supertype.isAssignableFrom(contextRawType)) {
       throw new IllegalArgumentException(
           contextRawType + " is not the same as or a subtype of " + supertype);
@@ -341,8 +350,11 @@ public final class GsonTypes {
   }
 
   public static Type resolve(Type context, Class<?> contextRawType, Type toResolve) {
-
-    return resolve(context, contextRawType, toResolve, new HashMap<TypeVariable<?>, Type>());
+    return resolve(
+        wildcardToUpperBound(context),
+        contextRawType,
+        toResolve,
+        new HashMap<TypeVariable<?>, Type>());
   }
 
   private static Type resolve(
