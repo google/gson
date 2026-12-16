@@ -119,6 +119,8 @@ public class DefaultDateTypeAdapterTest {
     Locale.setDefault(Locale.US);
     try {
       assertParsed("Jan 1, 1970 0:00:00 AM", DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
+      assertParsed("Jan 1, 1970 0:00:00\u202fAM", DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
+      assertParsed("Jan 1, 1970 0:00:00\u00a0AM", DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
       assertParsed(
           "1/1/70 0:00 AM", DateType.DATE.createAdapterFactory(DateFormat.SHORT, DateFormat.SHORT));
       assertParsed(
@@ -159,6 +161,19 @@ public class DefaultDateTypeAdapterTest {
     assertParsed("1970-01-01T00:00:00+00:00", adapterFactory);
     assertParsed("1970-01-01T01:00:00+01:00", adapterFactory);
     assertParsed("1970-01-01T01:00:00+01", adapterFactory);
+  }
+
+  @Test
+  public void testParsingAmPmSpaceVariants() throws IOException {
+    TypeAdapter<Date> adapter = dateAdapter(DefaultDateTypeAdapter.DEFAULT_STYLE_FACTORY);
+    for (String suffix : new String[] {"AM", "PM"}) {
+      String time = "Mar 21, 2022, 4:45:51";
+      long expected = adapter.fromJson(toLiteral(time + " " + suffix)).getTime();
+      for (String separator : new String[] {"\u202f", "\u00a0"}) {
+        Date parsed = adapter.fromJson(toLiteral(time + separator + suffix));
+        assertThat(parsed.getTime()).isEqualTo(expected);
+      }
+    }
   }
 
   @Test

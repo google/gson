@@ -37,6 +37,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * This type adapter supports subclasses of date by defining a {@link
@@ -53,6 +55,9 @@ import java.util.TimeZone;
  */
 public final class DefaultDateTypeAdapter<T extends Date> extends TypeAdapter<T> {
   private static final String SIMPLE_NAME = "DefaultDateTypeAdapter";
+
+  // The space before AM/PM varies by CLDR version, notably between JDK 17 and JDK 21.
+  private static final Pattern AM_PM_SPACE_PATTERN = Pattern.compile("\\p{Zs}(?=(?i:[ap]m)\\b)");
 
   /** Factory for {@link Date} adapters which use {@link DateFormat#DEFAULT} as style. */
   public static final TypeAdapterFactory DEFAULT_STYLE_FACTORY =
@@ -170,7 +175,19 @@ public final class DefaultDateTypeAdapter<T extends Date> extends TypeAdapter<T>
         try {
           return dateFormat.parse(s);
         } catch (ParseException ignored) {
-          // OK: try the next format
+          Matcher matcher = AM_PM_SPACE_PATTERN.matcher(s);
+          if (matcher.find()) {
+            for (String space : new String[] {" ", "\u202f"}) {
+              if (!space.equals(matcher.group())) {
+                dateFormat.setTimeZone(originalTimeZone);
+                try {
+                  return dateFormat.parse(matcher.replaceFirst(space));
+                } catch (ParseException ignoredVariant) {
+                  // Try the next space or date format.
+                }
+              }
+            }
+          }
         } finally {
           dateFormat.setTimeZone(originalTimeZone);
         }
