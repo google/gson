@@ -173,7 +173,7 @@ public enum FieldNamingPolicy implements FieldNamingStrategy {
   };
 
   /**
-   * Converts the field name that uses camel-case define word separation into separate words that
+   * Converts the field name that uses camel-case to define word separation into separate words that
    * are separated by the provided {@code separator}.
    */
   static String separateCamelCase(String name, char separator) {
@@ -188,7 +188,7 @@ public enum FieldNamingPolicy implements FieldNamingStrategy {
     return translation.toString();
   }
 
-  /** Ensures the JSON field names begins with an upper case letter. */
+  /** Ensures the JSON field name begins with an upper case letter. */
   static String upperCaseFirstLetter(String s) {
     int length = s.length();
     for (int i = 0; i < length; i++) {

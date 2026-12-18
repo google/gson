@@ -42,7 +42,7 @@ public final class RuntimeTypeAdapterFactoryFunctionalTest {
 
   /**
    * This test also ensures that {@link TypeAdapterFactory} registered through {@link JsonAdapter}
-   * work correctly for {@link Gson#getDelegateAdapter(TypeAdapterFactory, TypeToken)}.
+   * works correctly for {@link Gson#getDelegateAdapter(TypeAdapterFactory, TypeToken)}.
    */
   @Test
   public void testSubclassesAutomaticallySerialized() {

@@ -360,7 +360,7 @@ public class JsonReader implements Closeable {
    * with <a href="https://www.ietf.org/rfc/rfc8259.txt">RFC 8259</a>. In {@linkplain
    * Strictness#LEGACY_STRICT legacy strict} mode (the default), only JSON in accordance with the
    * RFC 8259 is accepted, with a few exceptions denoted below for backwards compatibility reasons.
-   * In {@linkplain Strictness#LENIENT lenient} mode, all sort of non-spec compliant JSON is
+   * In {@linkplain Strictness#LENIENT lenient} mode, all sorts of non-spec compliant JSON is
    * accepted (see below).
    *
    * <dl>

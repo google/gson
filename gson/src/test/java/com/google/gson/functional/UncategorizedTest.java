@@ -33,7 +33,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Functional tests that do not fall neatly into any of the existing classification.
+ * Functional tests that do not fall neatly into any of the existing classifications.
  *
  * @author Inderjeet Singh
  * @author Joel Leitch

@@ -44,7 +44,7 @@ import org.junit.Ignore;
 import org.junit.Test;
 
 /**
- * Functional tests for the support of custom serializer and deserializers.
+ * Functional tests for the support of custom serializers and deserializers.
  *
  * @author Inderjeet Singh
  * @author Joel Leitch

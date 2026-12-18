@@ -29,8 +29,8 @@ import java.util.Objects;
 
 /**
  * Represents a generic type {@code T}. Java doesn't yet provide a way to represent generic types,
- * so this class does. Forces clients to create a subclass of this class which enables retrieval the
- * type information even at runtime.
+ * so this class does. Forces clients to create a subclass of this class which enables retrieval of
+ * the type information even at runtime.
  *
  * <p>For example, to create a type literal for {@code List<String>}, you can create an empty
  * anonymous class:
