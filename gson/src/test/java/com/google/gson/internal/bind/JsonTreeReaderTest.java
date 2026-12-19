@@ -173,7 +173,8 @@ public class JsonTreeReaderTest {
     values.add(new BigDecimal("9223372036854775808"));
     JsonTreeReader reader = new JsonTreeReader(values);
     reader.beginArray();
-    assertThrows(NumberFormatException.class, reader::nextInt);
+    NumberFormatException exception = assertThrows(NumberFormatException.class, reader::nextInt);
+    assertThat(exception).hasMessageThat().contains("path $[0]");
     reader.skipValue();
     assertThrows(NumberFormatException.class, reader::nextInt);
     reader.skipValue();
