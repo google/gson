@@ -973,7 +973,7 @@ public final class TypeAdapters {
             throw new JsonSyntaxException(
                 "Failed parsing '" + locale + "' as Locale; at path " + in.getPreviousPath());
           }
-          if (country == null && variant == null) {
+          if (country == null) {
             return new Locale(language);
           } else if (variant == null) {
             return new Locale(language, country);
