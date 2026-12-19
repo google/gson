@@ -22,6 +22,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.internal.NumberLimits;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
@@ -273,8 +274,8 @@ public final class JsonTreeReader extends JsonReader {
     }
     long result;
     try {
-      result = primitive.getAsLong();
-    } catch (NumberFormatException e) {
+      result = NumberLimits.parseBigDecimal(primitive.getAsString().trim()).longValueExact();
+    } catch (NumberFormatException | ArithmeticException e) {
       throw numberFormatException("Expected a long but was " + primitive.getAsString(), e);
     }
     popStack();
@@ -297,8 +298,8 @@ public final class JsonTreeReader extends JsonReader {
     }
     int result;
     try {
-      result = primitive.getAsInt();
-    } catch (NumberFormatException e) {
+      result = NumberLimits.parseBigDecimal(primitive.getAsString().trim()).intValueExact();
+    } catch (NumberFormatException | ArithmeticException e) {
       throw numberFormatException("Expected an int but was " + primitive.getAsString(), e);
     }
     popStack();
@@ -449,7 +450,7 @@ public final class JsonTreeReader extends JsonReader {
   }
 
   /** Creates a {@link NumberFormatException} whose message includes the current path. */
-  private NumberFormatException numberFormatException(String message, NumberFormatException cause) {
+  private NumberFormatException numberFormatException(String message, Throwable cause) {
     NumberFormatException exception = new NumberFormatException(message + locationString());
     exception.initCause(cause);
     return exception;
