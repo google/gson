@@ -965,6 +965,9 @@ public final class TypeAdapters {
           if (locale.isEmpty()) {
             return Locale.ROOT;
           }
+          if (locale.indexOf('_') < 0) {
+            return Locale.forLanguageTag(locale);
+          }
           StringTokenizer tokenizer = new StringTokenizer(locale, "_");
           String language = null;
           String country = null;
@@ -993,7 +996,17 @@ public final class TypeAdapters {
 
         @Override
         public void write(JsonWriter out, Locale value) throws IOException {
-          out.value(value == null ? null : value.toString());
+          if (value == null) {
+            out.nullValue();
+          } else if (value == Locale.ROOT) {
+            out.value("");
+          } else if (!value.getScript().isEmpty()
+              || !value.getExtensionKeys().isEmpty()
+              || value.getVariant().contains("_")) {
+            out.value(value.toLanguageTag());
+          } else {
+            out.value(value.toString());
+          }
         }
       };
 

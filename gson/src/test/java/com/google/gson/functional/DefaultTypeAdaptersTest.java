@@ -328,6 +328,24 @@ public class DefaultTypeAdaptersTest {
   }
 
   @Test
+  public void testLocaleRoundTripWithScriptAndExtensions() {
+    Locale target =
+        new Locale.Builder()
+            .setLanguage("zh")
+            .setScript("Hans")
+            .setRegion("CN")
+            .setExtension('u', "nu-latn")
+            .build();
+    assertThat(gson.fromJson(gson.toJson(target), Locale.class)).isEqualTo(target);
+  }
+
+  @Test
+  public void testLocaleRoundTripWithMultiPartVariant() {
+    Locale target = new Locale("de", "DE", "EURO_POSIX");
+    assertThat(gson.fromJson(gson.toJson(target), Locale.class)).isEqualTo(target);
+  }
+
+  @Test
   public void testLocaleDeserializationError(@TestParameter({"_", "___"}) String invalid) {
     String invalidJson = "[\"" + invalid + "\"]";
     JsonSyntaxException e =
