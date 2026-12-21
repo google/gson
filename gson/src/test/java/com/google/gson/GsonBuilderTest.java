@@ -188,6 +188,11 @@ public class GsonBuilderTest {
   @Test
   public void testDisableJdkUnsafe() {
     Gson gson = new GsonBuilder().disableJdkUnsafe().create();
+    assertJdkUnsafeDisabled(gson);
+    assertJdkUnsafeDisabled(gson.newBuilder().create());
+  }
+
+  private static void assertJdkUnsafeDisabled(Gson gson) {
     var e =
         assertThrows(
             JsonIOException.class, () -> gson.fromJson("{}", ClassWithoutNoArgsConstructor.class));

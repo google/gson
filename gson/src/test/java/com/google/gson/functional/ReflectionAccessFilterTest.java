@@ -245,6 +245,23 @@ public class ReflectionAccessFilterTest {
     assertThat(json).isEqualTo("{\"i\":2}");
   }
 
+  @Test
+  public void testNewBuilderPreservesFilterOrder() {
+    Gson original =
+        new GsonBuilder()
+            .addReflectionAccessFilter(rawClass -> FilterResult.BLOCK_ALL)
+            .addReflectionAccessFilter(rawClass ->
+                rawClass == OtherClass.class ? FilterResult.ALLOW : FilterResult.INDECISIVE)
+            .create();
+
+    Gson copy = original.newBuilder().create();
+    assertThat(copy.toJson(new OtherClass())).isEqualTo("{\"i\":2}");
+
+    SubTestClass blocked = new SubTestClass();
+    assertThrows(JsonIOException.class, () -> copy.toJson(blocked));
+    assertThrows(JsonIOException.class, () -> copy.fromJson("{}", SubTestClass.class));
+  }
+
   private static class ClassWithPrivateField {
     @SuppressWarnings("unused")
     private int i = 1;
