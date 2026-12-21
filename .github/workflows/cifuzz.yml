@@ -8,17 +8,18 @@ jobs:
     permissions:
       security-events: write
     steps:
+    # OSS-Fuzz has no release tags (google/oss-fuzz#6836). When updating actions,
+    # review changes under infra/ at https://github.com/google/oss-fuzz/compare/<pinned-sha>...master
+    # and update both CIFuzz references to the same reviewed commit.
     - name: Build Fuzzers
       id: build
-      # Cannot be pinned to commit because there are no releases, see https://github.com/google/oss-fuzz/issues/6836
-      uses: google/oss-fuzz/infra/cifuzz/actions/build_fuzzers@master
+      uses: google/oss-fuzz/infra/cifuzz/actions/build_fuzzers@072ab5ee656995a3ba4c86763957bdbf286d38aa
       with:
         oss-fuzz-project-name: 'gson'
         dry-run: false
         language: jvm
     - name: Run Fuzzers
-      # Cannot be pinned to commit because there are no releases, see https://github.com/google/oss-fuzz/issues/6836
-      uses: google/oss-fuzz/infra/cifuzz/actions/run_fuzzers@master
+      uses: google/oss-fuzz/infra/cifuzz/actions/run_fuzzers@072ab5ee656995a3ba4c86763957bdbf286d38aa
       with:
         oss-fuzz-project-name: 'gson'
         fuzz-seconds: 600
