@@ -998,8 +998,6 @@ public final class TypeAdapters {
         public void write(JsonWriter out, Locale value) throws IOException {
           if (value == null) {
             out.nullValue();
-          } else if (value == Locale.ROOT) {
-            out.value("");
           } else if (!value.getScript().isEmpty()
               || !value.getExtensionKeys().isEmpty()
               || value.getVariant().contains("_")) {
