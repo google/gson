@@ -452,6 +452,32 @@ public class JsonPrimitiveTest {
         new JsonPrimitive(new LazilyParsedNumber("-Infinity")));
   }
 
+  /**
+   * Numbers of different types which can all represent their value exactly ({@link Long}, {@link
+   * BigInteger}, {@link BigDecimal} and {@link LazilyParsedNumber}) should be compared by their
+   * exact value, and not already be equal if they are converted to the same {@code double} value.
+   */
+  @Test
+  public void testExactNumberTypesEquals() {
+    // BigInteger vs number parsed from JSON
+    JsonElement parsed = JsonParser.parseString("123456789012345678902");
+    JsonPrimitive bigInteger = new JsonPrimitive(new BigInteger("123456789012345678901"));
+    assertThat(bigInteger).isNotEqualTo(parsed);
+
+    // BigDecimal vs BigInteger
+    JsonPrimitive bigDecimal = new JsonPrimitive(new BigDecimal("123456789012345678902"));
+    assertThat(bigDecimal).isNotEqualTo(bigInteger);
+
+    // Long vs BigDecimal above 2^53
+    JsonPrimitive largeLong = new JsonPrimitive(9007199254740993L);
+    JsonPrimitive bigDecimal2 = new JsonPrimitive(new BigDecimal("9007199254740992"));
+    assertThat(bigDecimal2).isNotEqualTo(largeLong);
+
+    // Equal values of different types must still be equal
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new BigInteger("123456789012345678902")), parsed);
+  }
+
   @Test
   public void testEqualsIntegerAndBigInteger() {
     JsonPrimitive a = new JsonPrimitive(5L);
