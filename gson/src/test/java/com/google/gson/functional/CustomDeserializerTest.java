@@ -215,7 +215,7 @@ public class CustomDeserializerTest {
   }
 
   private static class Wrapper {
-    List<String> tags;
+    List<?> tags;
   }
 
   @Test
@@ -232,8 +232,8 @@ public class CustomDeserializerTest {
                       return w;
                     })
             .create();
-    Wrapper result = gson.fromJson("{\"tags\":[\"a\",\"b\",\"c\"]}", Wrapper.class);
-    assertThat(result.tags).containsExactly("a", "b", "c").inOrder();
+    Wrapper result = gson.fromJson("{\"tags\":[1,2,3]}", Wrapper.class);
+    assertThat(result.tags).containsExactly("1", "2", "3").inOrder();
   }
 
   private static final class ClassWithBaseArray {
