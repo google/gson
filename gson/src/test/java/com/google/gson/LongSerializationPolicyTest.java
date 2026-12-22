@@ -17,6 +17,7 @@
 package com.google.gson;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
 
@@ -82,5 +83,16 @@ public class LongSerializationPolicyTest {
 
     Gson gson = new GsonBuilder().setLongSerializationPolicy(policy).create();
     assertThat(gson.toJson(null, Long.class)).isEqualTo("null");
+  }
+
+  @Test
+  public void testStringLongDeserializationInvalidValue() {
+    Gson gson =
+        new GsonBuilder().setLongSerializationPolicy(LongSerializationPolicy.STRING).create();
+    assertThat(gson.fromJson("\"1556\"", Long.class)).isEqualTo(1556L);
+    // Same failure mode as the default policy: JsonSyntaxException, not a raw
+    // NumberFormatException
+    assertThrows(JsonSyntaxException.class, () -> gson.fromJson("\"abc\"", Long.class));
+    assertThrows(JsonSyntaxException.class, () -> gson.fromJson("1.5", Long.class));
   }
 }
