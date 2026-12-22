@@ -1000,6 +1000,44 @@ public final class JsonWriterTest {
   }
 
   @Test
+  public void testCompactScalarArraysInNestedArrays() throws IOException {
+    StringWriter stringWriter = new StringWriter();
+    JsonWriter jsonWriter = new JsonWriter(stringWriter);
+    jsonWriter.setFormattingStyle(
+        FormattingStyle.PRETTY.withCompactScalarArrays(true).withSpaceAfterSeparators(false));
+
+    jsonWriter.beginArray();
+    jsonWriter.beginArray();
+    jsonWriter.value(1);
+    jsonWriter.value(true);
+    jsonWriter.nullValue();
+    jsonWriter.endArray();
+    jsonWriter.beginArray();
+    jsonWriter.value(2);
+    jsonWriter.value(3);
+    jsonWriter.endArray();
+    jsonWriter.endArray();
+
+    assertThat(stringWriter.toString()).isEqualTo("[\n  [1,true,null],\n  [2,3]\n]");
+  }
+
+  @Test
+  public void testCompactScalarArrayTransitionsToMultiline() throws IOException {
+    StringWriter stringWriter = new StringWriter();
+    JsonWriter jsonWriter = new JsonWriter(stringWriter);
+    jsonWriter.setFormattingStyle(FormattingStyle.PRETTY.withCompactScalarArrays(true));
+
+    jsonWriter.beginArray();
+    jsonWriter.value(1);
+    jsonWriter.value(2);
+    jsonWriter.value("text");
+    jsonWriter.value(3);
+    jsonWriter.endArray();
+
+    assertThat(stringWriter.toString()).isEqualTo("[1, 2,\n  \"text\",\n  3\n]");
+  }
+
+  @Test
   public void testIndentOverwritesFormattingStyle() throws IOException {
     StringWriter stringWriter = new StringWriter();
     JsonWriter jsonWriter = new JsonWriter(stringWriter);
