@@ -130,6 +130,24 @@ public class JsonArrayAsListTest {
   }
 
   @Test
+  public void testAddAllAtIndex() {
+    JsonArray a = new JsonArray();
+    a.add(1);
+    a.add(4);
+    List<JsonElement> list = a.asList();
+
+    assertThat(list.addAll(1, Arrays.asList(new JsonPrimitive(2), new JsonPrimitive(3)))).isTrue();
+    assertThat(list.addAll(0, Collections.emptyList())).isFalse();
+    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(-1, Collections.emptyList()));
+    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(5, Collections.emptyList()));
+    assertThat(a.toString()).isEqualTo("[1,2,3,4]");
+
+    assertThrows(
+        NullPointerException.class, () -> list.addAll(1, Arrays.asList(new JsonPrimitive(5), null)));
+    assertThat(a.toString()).isEqualTo("[1,2,3,4]");
+  }
+
+  @Test
   public void testRemoveIndex() {
     JsonArray a = new JsonArray();
     a.add(1);
