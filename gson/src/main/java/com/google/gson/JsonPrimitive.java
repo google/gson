@@ -367,7 +367,7 @@ public final class JsonPrimitive extends JsonElement {
           : this.getAsNumber().longValue() == other.getAsNumber().longValue();
     }
     if (value instanceof Number && other.value instanceof Number) {
-      if (this.isExact() && other.isExact()) {
+      if (this.isExactNumber() && other.isExactNumber()) {
         // Uses compareTo to ignore scale of values, e.g. `0` and `0.00` should be considered equal
         try {
           return this.getAsBigDecimal().compareTo(other.getAsBigDecimal()) == 0;
@@ -421,7 +421,7 @@ public final class JsonPrimitive extends JsonElement {
    * #isDecimal()}, that is, a number whose exact value can be compared without converting it to
    * {@code double}.
    */
-  private boolean isExact() {
+  private boolean isExactNumber() {
     return isIntegral() || isDecimal();
   }
 }
