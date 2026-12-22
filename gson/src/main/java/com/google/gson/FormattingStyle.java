@@ -40,6 +40,7 @@ public final class FormattingStyle {
   private final String newline;
   private final String indent;
   private final boolean spaceAfterSeparators;
+  private final boolean compactScalarArrays;
 
   /**
    * The default compact formatting style:
@@ -50,7 +51,7 @@ public final class FormattingStyle {
    *   <li>no space after {@code ','} and {@code ':'}
    * </ul>
    */
-  public static final FormattingStyle COMPACT = new FormattingStyle("", "", false);
+  public static final FormattingStyle COMPACT = new FormattingStyle("", "", false, false);
 
   /**
    * The default pretty printing formatting style:
@@ -61,9 +62,10 @@ public final class FormattingStyle {
    *   <li>a space between {@code ':'} and the subsequent value
    * </ul>
    */
-  public static final FormattingStyle PRETTY = new FormattingStyle("\n", "  ", true);
+  public static final FormattingStyle PRETTY = new FormattingStyle("\n", "  ", true, false);
 
-  private FormattingStyle(String newline, String indent, boolean spaceAfterSeparators) {
+  private FormattingStyle(
+      String newline, String indent, boolean spaceAfterSeparators, boolean compactScalarArrays) {
     Objects.requireNonNull(newline, "newline == null");
     Objects.requireNonNull(indent, "indent == null");
     if (!newline.matches("[\r\n]*")) {
@@ -77,6 +79,7 @@ public final class FormattingStyle {
     this.newline = newline;
     this.indent = indent;
     this.spaceAfterSeparators = spaceAfterSeparators;
+    this.compactScalarArrays = compactScalarArrays;
   }
 
   /**
@@ -93,7 +96,7 @@ public final class FormattingStyle {
    * @see #getNewline()
    */
   public FormattingStyle withNewline(String newline) {
-    return new FormattingStyle(newline, this.indent, this.spaceAfterSeparators);
+    return new FormattingStyle(newline, indent, spaceAfterSeparators, compactScalarArrays);
   }
 
   /**
@@ -106,23 +109,47 @@ public final class FormattingStyle {
    * @see #getIndent()
    */
   public FormattingStyle withIndent(String indent) {
-    return new FormattingStyle(this.newline, indent, this.spaceAfterSeparators);
+    return new FormattingStyle(newline, indent, spaceAfterSeparators, compactScalarArrays);
   }
 
   /**
    * Creates a {@link FormattingStyle} which either uses a space after the separators {@code ','}
    * and {@code ':'} in the JSON output, or not.
    *
-   * <p>This setting has no effect on the {@linkplain #withNewline(String) configured newline}. If a
-   * non-empty newline is configured, it will always be added after {@code ','} and no space is
-   * added after the {@code ','} in that case.
+   * <p>This setting does not add a space after a comma followed by the configured newline.
    *
    * @param spaceAfterSeparators whether to output a space after {@code ','} and {@code ':'}.
    * @return a newly created {@link FormattingStyle}
    * @see #usesSpaceAfterSeparators()
    */
   public FormattingStyle withSpaceAfterSeparators(boolean spaceAfterSeparators) {
-    return new FormattingStyle(this.newline, this.indent, spaceAfterSeparators);
+    return new FormattingStyle(newline, indent, spaceAfterSeparators, compactScalarArrays);
+  }
+
+  /**
+   * Creates a {@link FormattingStyle} that optionally keeps leading numbers, booleans and {@code
+   * null} on the opening line of an array. If an element is a string, an object, an array or raw
+   * JSON, normal array formatting resumes at that element and continues for the remaining elements.
+   * An array containing only numbers, booleans and {@code null} is written on one line.
+   *
+   * <p>The default styles do not use this option. This setting does not change object formatting or
+   * the JSON values written.
+   *
+   * @param compactScalarArrays whether to keep leading scalar values on the opening line.
+   * @return a newly created {@link FormattingStyle}
+   * @see #usesCompactScalarArrays()
+   */
+  public FormattingStyle withCompactScalarArrays(boolean compactScalarArrays) {
+    return new FormattingStyle(newline, indent, spaceAfterSeparators, compactScalarArrays);
+  }
+
+  /**
+   * Returns whether leading numbers, booleans and {@code null} are kept on one line in arrays.
+   *
+   * @see #withCompactScalarArrays(boolean)
+   */
+  public boolean usesCompactScalarArrays() {
+    return compactScalarArrays;
   }
 
   /**
