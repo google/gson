@@ -22,6 +22,7 @@ import static com.google.gson.stream.JsonScope.EMPTY_DOCUMENT;
 import static com.google.gson.stream.JsonScope.EMPTY_OBJECT;
 import static com.google.gson.stream.JsonScope.NONEMPTY_ARRAY;
 import static com.google.gson.stream.JsonScope.NONEMPTY_DOCUMENT;
+import static com.google.gson.stream.JsonScope.NONEMPTY_INLINE_ARRAY;
 import static com.google.gson.stream.JsonScope.NONEMPTY_OBJECT;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
@@ -440,7 +441,7 @@ public class JsonWriter implements Closeable, Flushable {
   /** Enters a new scope by appending any necessary whitespace and the given bracket. */
   @CanIgnoreReturnValue
   private JsonWriter openScope(int empty, char openBracket) throws IOException {
-    beforeValue();
+    beforeValue(false);
     push(empty);
     out.write(openBracket);
     return this;
@@ -450,7 +451,9 @@ public class JsonWriter implements Closeable, Flushable {
   @CanIgnoreReturnValue
   private JsonWriter closeScope(int empty, int nonempty, char closeBracket) throws IOException {
     int context = peek();
-    if (context != nonempty && context != empty) {
+    if (context != nonempty
+        && context != empty
+        && (empty != EMPTY_ARRAY || context != NONEMPTY_INLINE_ARRAY)) {
       throw new IllegalStateException("Nesting problem.");
     }
     if (deferredName != null) {
@@ -525,7 +528,7 @@ public class JsonWriter implements Closeable, Flushable {
       return nullValue();
     }
     writeDeferredName();
-    beforeValue();
+    beforeValue(false);
     string(value);
     return this;
   }
@@ -538,7 +541,7 @@ public class JsonWriter implements Closeable, Flushable {
   @CanIgnoreReturnValue
   public JsonWriter value(boolean value) throws IOException {
     writeDeferredName();
-    beforeValue();
+    beforeValue(true);
     out.write(value ? "true" : "false");
     return this;
   }
@@ -555,7 +558,7 @@ public class JsonWriter implements Closeable, Flushable {
       return nullValue();
     }
     writeDeferredName();
-    beforeValue();
+    beforeValue(true);
     out.write(value ? "true" : "false");
     return this;
   }
@@ -576,7 +579,7 @@ public class JsonWriter implements Closeable, Flushable {
     if (strictness != Strictness.LENIENT && (Float.isNaN(value) || Float.isInfinite(value))) {
       throw new IllegalArgumentException("Numeric values must be finite, but was " + value);
     }
-    beforeValue();
+    beforeValue(true);
     out.append(Float.toString(value));
     return this;
   }
@@ -596,7 +599,7 @@ public class JsonWriter implements Closeable, Flushable {
     if (strictness != Strictness.LENIENT && (Double.isNaN(value) || Double.isInfinite(value))) {
       throw new IllegalArgumentException("Numeric values must be finite, but was " + value);
     }
-    beforeValue();
+    beforeValue(true);
     out.append(Double.toString(value));
     return this;
   }
@@ -609,7 +612,7 @@ public class JsonWriter implements Closeable, Flushable {
   @CanIgnoreReturnValue
   public JsonWriter value(long value) throws IOException {
     writeDeferredName();
-    beforeValue();
+    beforeValue(true);
     out.write(Long.toString(value));
     return this;
   }
@@ -653,7 +656,7 @@ public class JsonWriter implements Closeable, Flushable {
       }
     }
 
-    beforeValue();
+    beforeValue(true);
     out.append(string);
     return this;
   }
@@ -673,7 +676,7 @@ public class JsonWriter implements Closeable, Flushable {
         return this; // skip the name and the value
       }
     }
-    beforeValue();
+    beforeValue(true);
     out.write("null");
     return this;
   }
@@ -694,7 +697,7 @@ public class JsonWriter implements Closeable, Flushable {
       return nullValue();
     }
     writeDeferredName();
-    beforeValue();
+    beforeValue(false);
     out.append(value);
     return this;
   }
@@ -865,9 +868,11 @@ public class JsonWriter implements Closeable, Flushable {
   /**
    * Inserts any necessary separators and whitespace before a literal value, inline array, or inline
    * object. Also adjusts the stack to expect either a closing bracket or another element.
+   *
+   * @param compactScalar whether the value can stay on the opening line in a compact scalar array
    */
   @SuppressWarnings("fallthrough")
-  private void beforeValue() throws IOException {
+  private void beforeValue(boolean compactScalar) throws IOException {
     switch (peek()) {
       case NONEMPTY_DOCUMENT:
         if (strictness != Strictness.LENIENT) {
@@ -879,8 +884,22 @@ public class JsonWriter implements Closeable, Flushable {
         break;
 
       case EMPTY_ARRAY: // first in array
-        replaceTop(NONEMPTY_ARRAY);
-        newline();
+        if (compactScalar && formattingStyle.usesCompactScalarArrays()) {
+          replaceTop(NONEMPTY_INLINE_ARRAY);
+        } else {
+          replaceTop(NONEMPTY_ARRAY);
+          newline();
+        }
+        break;
+
+      case NONEMPTY_INLINE_ARRAY:
+        if (compactScalar && formattingStyle.usesCompactScalarArrays()) {
+          out.append(formattingStyle.usesSpaceAfterSeparators() ? ", " : ",");
+        } else {
+          out.append(formattedComma);
+          replaceTop(NONEMPTY_ARRAY);
+          newline();
+        }
         break;
 
       case NONEMPTY_ARRAY: // another in array
