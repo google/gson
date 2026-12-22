@@ -137,13 +137,14 @@ public class JsonArrayAsListTest {
     List<JsonElement> list = a.asList();
 
     assertThat(list.addAll(1, Arrays.asList(new JsonPrimitive(2), new JsonPrimitive(3)))).isTrue();
-    assertThat(list.addAll(0, Collections.emptyList())).isFalse();
-    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(-1, Collections.emptyList()));
-    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(5, Collections.emptyList()));
+    List<JsonElement> empty = Collections.emptyList();
+    assertThat(list.addAll(0, empty)).isFalse();
+    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(-1, empty));
+    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(5, empty));
     assertThat(a.toString()).isEqualTo("[1,2,3,4]");
 
-    assertThrows(
-        NullPointerException.class, () -> list.addAll(1, Arrays.asList(new JsonPrimitive(5), null)));
+    List<JsonElement> withNull = Arrays.asList(new JsonPrimitive(5), null);
+    assertThrows(NullPointerException.class, () -> list.addAll(1, withNull));
     assertThat(a.toString()).isEqualTo("[1,2,3,4]");
   }
 
