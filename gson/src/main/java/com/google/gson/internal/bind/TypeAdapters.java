@@ -448,7 +448,11 @@ public final class TypeAdapters {
             in.nextNull();
             return null;
           }
-          return in.nextLong();
+          try {
+            return in.nextLong();
+          } catch (NumberFormatException e) {
+            throw new JsonSyntaxException(e);
+          }
         }
 
         @Override
