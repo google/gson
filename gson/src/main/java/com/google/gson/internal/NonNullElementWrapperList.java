@@ -82,9 +82,9 @@ public class NonNullElementWrapperList<E> extends AbstractList<E> implements Ran
 
     // Validate a snapshot so the delegate inserts exactly the elements we checked, shifting
     // the tail only once instead of once per element as in AbstractList.addAll.
-    List<E> elements = new ArrayList<>(c);
-    for (E element : elements) {
-      nonNull(element);
+    List<E> elements = new ArrayList<>(c.size());
+    for (E element : c) {
+      elements.add(nonNull(element));
     }
     return delegate.addAll(index, elements);
   }
