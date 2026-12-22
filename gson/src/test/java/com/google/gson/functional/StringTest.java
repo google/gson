@@ -162,6 +162,22 @@ public class StringTest {
   }
 
   @Test
+  public void testStringBuilderReservesSpaceForClosingQuote() {
+    String value = "abcdefghijklmnopqrstuvwxyz0123456";
+    StringBuilder actual = new StringBuilder(16);
+    actual.append("prefix:");
+    gson.toJson(value, actual);
+
+    StringBuilder reserved = new StringBuilder(16);
+    reserved.append("prefix:\"");
+    reserved.ensureCapacity(reserved.length() + value.length() + 1);
+    reserved.append(value).append('"');
+
+    assertThat(actual.toString()).isEqualTo(reserved.toString());
+    assertThat(actual.capacity()).isEqualTo(reserved.capacity());
+  }
+
+  @Test
   public void testJavascriptKeywordsInStringSerialization() {
     String value = "null true false function";
     String json = gson.toJson(value);

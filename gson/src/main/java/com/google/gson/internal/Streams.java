@@ -74,6 +74,24 @@ public final class Streams {
     return appendable instanceof Writer ? (Writer) appendable : new AppendableWriter(appendable);
   }
 
+  /** Writes a string slice and its closing quote to an adapted string builder. */
+  public static boolean tryWriteStringBuilderTail(Writer writer, String value, int start, int end) {
+    if (!(writer instanceof AppendableWriter)) {
+      return false;
+    }
+    Appendable appendable = ((AppendableWriter) writer).appendable;
+    if (!(appendable instanceof StringBuilder)) {
+      return false;
+    }
+    StringBuilder builder = (StringBuilder) appendable;
+    long needed = (long) builder.length() + (end - start) + 1;
+    if (needed > builder.capacity() && needed <= Integer.MAX_VALUE) {
+      builder.ensureCapacity((int) needed);
+    }
+    builder.append(value, start, end).append('"');
+    return true;
+  }
+
   /** Adapts an {@link Appendable} so it can be passed anywhere a {@link Writer} is used. */
   private static final class AppendableWriter extends Writer {
     private final Appendable appendable;

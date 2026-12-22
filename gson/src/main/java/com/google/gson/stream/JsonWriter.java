@@ -28,6 +28,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.gson.FormattingStyle;
 import com.google.gson.Strictness;
 import com.google.gson.internal.LazilyParsedNumber;
+import com.google.gson.internal.Streams;
 import java.io.Closeable;
 import java.io.Flushable;
 import java.io.IOException;
@@ -831,6 +832,10 @@ public class JsonWriter implements Closeable, Flushable {
       last = i + 1;
     }
     if (last < length) {
+      // This run and the closing quote are the only writes left for the string.
+      if (length - last >= 32 && Streams.tryWriteStringBuilderTail(out, value, last, length)) {
+        return;
+      }
       out.write(value, last, length - last);
     }
     out.write('\"');
