@@ -127,8 +127,8 @@ public final class FormattingStyle {
   }
 
   /**
-   * Creates a {@link FormattingStyle} that optionally keeps leading numbers, booleans and
-   * {@code null} on the opening line of an array. If an element is a string, an object, an array or raw
+   * Creates a {@link FormattingStyle} that optionally keeps leading numbers, booleans and {@code
+   * null} on the opening line of an array. If an element is a string, an object, an array or raw
    * JSON, normal array formatting resumes at that element and continues for the remaining elements.
    * An array containing only numbers, booleans and {@code null} is written on one line.
    *
