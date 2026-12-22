@@ -48,4 +48,7 @@ final class JsonScope {
 
   /** A document that's been closed and cannot be accessed. */
   static final int CLOSED = 8;
+
+  /** An array whose elements so far are on the opening line. */
+  static final int NONEMPTY_INLINE_ARRAY = 9;
 }
