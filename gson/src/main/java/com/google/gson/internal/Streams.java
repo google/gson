@@ -75,8 +75,7 @@ public final class Streams {
   }
 
   /** Writes a string slice and its closing quote to an adapted string builder. */
-  public static boolean tryWriteStringBuilderTail(
-      Writer writer, String value, int start, int end) {
+  public static boolean tryWriteStringBuilderTail(Writer writer, String value, int start, int end) {
     if (!(writer instanceof AppendableWriter)) {
       return false;
     }
