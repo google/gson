@@ -581,6 +581,9 @@ public final class LinkedTreeMap<K, V> extends AbstractMap<K, V> implements Seri
       if (lastReturned == null) {
         throw new IllegalStateException();
       }
+      if (modCount != expectedModCount) {
+        throw new ConcurrentModificationException();
+      }
       removeInternal(lastReturned, true);
       lastReturned = null;
       expectedModCount = modCount;

@@ -251,4 +251,52 @@ public final class LinkedTreeMapTest {
 
     assertThrows(ConcurrentModificationException.class, iterator::next);
   }
+
+  @Test
+  public void testIteratorRemoveAfterClearThrowsCme() {
+    LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
+    map.put("a", "1");
+
+    Iterator<String> keyIterator = map.keySet().iterator();
+    assertThat(keyIterator.next()).isEqualTo("a");
+
+    map.clear();
+
+    assertThrows(ConcurrentModificationException.class, keyIterator::remove);
+    assertThat(map).isEmpty();
+    assertThat(map.size()).isEqualTo(0);
+  }
+
+  @Test
+  public void testIteratorRemoveAfterDirectRemoveThrowsCme() {
+    LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
+    map.put("a", "1");
+    map.put("b", "2");
+    map.put("c", "3");
+
+    Iterator<Map.Entry<String, String>> entryIterator = map.entrySet().iterator();
+    assertThat(entryIterator.next().getKey()).isEqualTo("a");
+
+    assertThat(map.remove("a")).isEqualTo("1");
+
+    assertThrows(ConcurrentModificationException.class, entryIterator::remove);
+    assertThat(map.size()).isEqualTo(2);
+    assertThat(map.get("b")).isEqualTo("2");
+    assertThat(map.get("c")).isEqualTo("3");
+    assertThat(map).containsExactly("b", "2", "c", "3").inOrder();
+  }
+
+  @Test
+  public void testIteratorRemoveAfterPutThrowsCme() {
+    LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
+    map.put("a", "1");
+
+    Iterator<String> keyIterator = map.keySet().iterator();
+    assertThat(keyIterator.next()).isEqualTo("a");
+
+    map.put("b", "2");
+
+    assertThrows(ConcurrentModificationException.class, keyIterator::remove);
+    assertThat(map).containsExactly("a", "1", "b", "2").inOrder();
+  }
 }
