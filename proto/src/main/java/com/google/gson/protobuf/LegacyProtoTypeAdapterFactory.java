@@ -227,7 +227,12 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
           }
           FieldDescriptor fieldDescriptor = javaNameToFieldDescriptor.get(fieldName);
           if (fieldDescriptor != null) {
-            builder.setField(fieldDescriptor, readField(in, builder, fieldDescriptor));
+            if (in.peek() == JsonToken.NULL) {
+              in.nextNull();
+              builder.clearField(fieldDescriptor);
+            } else {
+              builder.setField(fieldDescriptor, readField(in, builder, fieldDescriptor));
+            }
           } else if (!readOneofField(fieldName, oneofNameToCaseNumber, oneofNameToValue, in)) {
             in.skipValue();
           }
