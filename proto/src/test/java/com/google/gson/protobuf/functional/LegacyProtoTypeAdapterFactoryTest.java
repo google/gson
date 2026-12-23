@@ -431,6 +431,38 @@ public final class LegacyProtoTypeAdapterFactoryTest {
   }
 
   @Test
+  public void serializeNullsRoundTrip() {
+    Gson rtafSerializeNulls = new GsonBuilder().serializeNulls().create();
+    Gson legacySerializeNulls =
+        new GsonBuilder()
+            .serializeNulls()
+            .registerTypeAdapterFactory(LegacyProtoTypeAdapterFactory.INSTANCE)
+            .create();
+
+    TestDuration emptyDuration = TestDuration.getDefaultInstance();
+    String legacyDurationJson = legacySerializeNulls.toJson(emptyDuration);
+    assertThat(legacyDurationJson).contains("\"durationValue_\":null");
+    assertThat(legacySerializeNulls.fromJson(legacyDurationJson, TestDuration.class))
+        .isEqualTo(emptyDuration);
+
+    String rtafDurationJson = rtafSerializeNulls.toJson(emptyDuration);
+    assertThat(rtafSerializeNulls.fromJson(rtafDurationJson, TestDuration.class))
+        .isEqualTo(emptyDuration);
+    assertThat(GSON_WITH_LEGACY_ADAPTER.fromJson(rtafDurationJson, TestDuration.class))
+        .isEqualTo(emptyDuration);
+
+    TestAllTypes emptyAll = TestAllTypes.getDefaultInstance();
+    String legacyAllJson = legacySerializeNulls.toJson(emptyAll);
+    assertThat(legacySerializeNulls.fromJson(legacyAllJson, TestAllTypes.class))
+        .isEqualTo(emptyAll);
+
+    String explicitNullFieldsJson =
+        "{\"bitField0_\":0,\"optionalString_\":null,\"optionalNestedMessage_\":null}";
+    assertThat(GSON_WITH_LEGACY_ADAPTER.fromJson(explicitNullFieldsJson, TestAllTypes.class))
+        .isEqualTo(emptyAll);
+  }
+
+  @Test
   public void deserialize_oversizedBitFieldIndex_doesNotCauseOom() {
     // A crafted JSON with a large bitFieldXXX_ index (>4 digits) previously caused
     // BigInteger.shiftLeft() to allocate hundreds of MB. The fix tightens BIT_FIELD_PATTERN
