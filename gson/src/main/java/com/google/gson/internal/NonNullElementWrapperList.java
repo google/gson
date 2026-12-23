@@ -86,7 +86,8 @@ public class NonNullElementWrapperList<E> extends AbstractList<E> implements Ran
     for (E element : c) {
       elements.add(nonNull(element));
     }
-    return delegate.addAll(index, elements);
+    // ArrayList.addAll can invalidate existing iterators even for an empty collection.
+    return !elements.isEmpty() && delegate.addAll(index, elements);
   }
 
   @Override
