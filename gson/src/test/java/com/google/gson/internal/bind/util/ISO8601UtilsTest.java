@@ -20,6 +20,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import java.text.ParseException;
+import java.time.Instant;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -127,6 +128,28 @@ public class ISO8601UtilsTest {
     calendar.set(2018, Calendar.JUNE, 25, 0, 0);
     Date expectedDate = calendar.getTime();
     assertThat(date).isEqualTo(expectedDate);
+  }
+
+  @Test
+  @SuppressWarnings("JavaUtilDate")
+  public void testDateParseHistoricalDatesUseProlepticGregorianCalendar()
+      throws ParseException {
+    for (String dateStr :
+        new String[] {
+          "1500-03-01T00:00:00Z",
+          "1582-10-04T00:00:00Z",
+          "1582-10-15T00:00:00Z",
+          "2000-01-01T00:00:00Z"
+        }) {
+      Date date = ISO8601Utils.parseFully(dateStr);
+      assertThat(date.toInstant()).isEqualTo(Instant.parse(dateStr));
+    }
+    GregorianCalendar expectedDateOnly = new GregorianCalendar();
+    expectedDateOnly.setGregorianChange(new Date(Long.MIN_VALUE));
+    expectedDateOnly.clear();
+    expectedDateOnly.set(1500, Calendar.MARCH, 1);
+    assertThat(ISO8601Utils.parseFully("1500-03-01"))
+        .isEqualTo(expectedDateOnly.getTime());
   }
 
   @Test

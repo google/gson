@@ -180,7 +180,11 @@ public final class ISO8601Utils {
       boolean hasT = checkOffset(date, offset, 'T');
 
       if (!hasT && (date.length() <= offset)) {
-        Calendar calendar = new GregorianCalendar(year, month - 1, day);
+        GregorianCalendar calendar = new GregorianCalendar();
+        // Use the proleptic Gregorian calendar so historical dates match java.time.
+        calendar.setGregorianChange(new Date(Long.MIN_VALUE));
+        calendar.clear();
+        calendar.set(year, month - 1, day);
         calendar.setLenient(false);
 
         pos.setIndex(offset);
@@ -288,7 +292,9 @@ public final class ISO8601Utils {
             "Invalid time zone indicator '" + timezoneIndicator + "'");
       }
 
-      Calendar calendar = new GregorianCalendar(timezone);
+      GregorianCalendar calendar = new GregorianCalendar(timezone);
+      // Use the proleptic Gregorian calendar so historical dates match java.time.
+      calendar.setGregorianChange(new Date(Long.MIN_VALUE));
       calendar.setLenient(false);
       calendar.set(Calendar.YEAR, year);
       calendar.set(Calendar.MONTH, month - 1);
