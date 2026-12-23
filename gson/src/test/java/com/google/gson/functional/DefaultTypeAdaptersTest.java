@@ -346,6 +346,19 @@ public class DefaultTypeAdaptersTest {
   }
 
   @Test
+  public void testLocaleSerializationWithLongVariantSubtag(
+      @TestParameter({"Traditional_WIN", "EURO_PREFERENCE"}) String variant) {
+    Locale target = new Locale("de", "DE", variant);
+    assertThat(gson.toJson(target)).isEqualTo("\"de_DE_" + variant + "\"");
+  }
+
+  @Test
+  public void testLocaleDeserializationWithMalformedLanguageTag(
+      @TestParameter({"en US", "en-US-"}) String language) {
+    assertThat(gson.fromJson("\"" + language + "\"", Locale.class)).isEqualTo(new Locale(language));
+  }
+
+  @Test
   public void testLocaleDeserializationError(@TestParameter({"_", "___"}) String invalid) {
     String invalidJson = "[\"" + invalid + "\"]";
     JsonSyntaxException e =

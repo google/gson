@@ -45,6 +45,7 @@ import java.util.BitSet;
 import java.util.Calendar;
 import java.util.Currency;
 import java.util.GregorianCalendar;
+import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -966,7 +967,12 @@ public final class TypeAdapters {
             return Locale.ROOT;
           }
           if (locale.indexOf('_') < 0) {
-            return Locale.forLanguageTag(locale);
+            try {
+              return new Locale.Builder().setLanguageTag(locale).build();
+            } catch (IllformedLocaleException e) {
+              // Keep the original language instead of silently dropping malformed subtags.
+              return new Locale(locale);
+            }
           }
           StringTokenizer tokenizer = new StringTokenizer(locale, "_");
           String language = null;
@@ -1001,7 +1007,9 @@ public final class TypeAdapters {
           } else if (!value.getScript().isEmpty()
               || !value.getExtensionKeys().isEmpty()
               || value.getVariant().contains("_")) {
-            out.value(value.toLanguageTag());
+            // A language tag cannot represent every variant accepted by the Locale constructor.
+            String tag = value.toLanguageTag();
+            out.value(Locale.forLanguageTag(tag).equals(value) ? tag : value.toString());
           } else {
             out.value(value.toString());
           }
