@@ -23,6 +23,7 @@ import com.google.gson.common.MoreAsserts;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Spliterator;
 import java.util.stream.Collectors;
@@ -127,6 +128,37 @@ public class JsonArrayAsListTest {
 
     e = assertThrows(NullPointerException.class, () -> list.addAll(nullElementList));
     assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
+  }
+
+  @Test
+  public void testAddAllAtIndex() {
+    JsonArray a = new JsonArray();
+    a.add(1);
+    a.add(4);
+    List<JsonElement> list = a.asList();
+
+    assertThat(list.addAll(1, Arrays.asList(new JsonPrimitive(2), new JsonPrimitive(3)))).isTrue();
+    List<JsonElement> empty = Collections.emptyList();
+    assertThat(list.addAll(0, empty)).isFalse();
+    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(-1, empty));
+    assertThrows(IndexOutOfBoundsException.class, () -> list.addAll(5, empty));
+    assertThat(a.toString()).isEqualTo("[1,2,3,4]");
+
+    List<JsonElement> withNull = Arrays.asList(new JsonPrimitive(5), null);
+    assertThrows(NullPointerException.class, () -> list.addAll(1, withNull));
+    assertThat(a.toString()).isEqualTo("[1,2,3,4]");
+  }
+
+  @Test
+  public void testAddAllAtIndexEmptyPreservesIterator() {
+    JsonArray a = new JsonArray();
+    a.add(1);
+    a.add(2);
+    Iterator<JsonElement> iterator = a.iterator();
+    assertThat(iterator.next().getAsInt()).isEqualTo(1);
+
+    assertThat(a.asList().addAll(0, Collections.emptyList())).isFalse();
+    assertThat(iterator.next().getAsInt()).isEqualTo(2);
   }
 
   @Test

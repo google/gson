@@ -75,6 +75,22 @@ public class NonNullElementWrapperList<E> extends AbstractList<E> implements Ran
   /* The following methods are overridden because their default implementation is inefficient */
 
   @Override
+  public boolean addAll(int index, Collection<? extends E> c) {
+    if (index < 0 || index > size()) {
+      throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size());
+    }
+
+    // Validate a snapshot so the delegate inserts exactly the elements we checked, shifting
+    // the tail only once instead of once per element as in AbstractList.addAll.
+    List<E> elements = new ArrayList<>(c.size());
+    for (E element : c) {
+      elements.add(nonNull(element));
+    }
+    // ArrayList.addAll can invalidate existing iterators even for an empty collection.
+    return !elements.isEmpty() && delegate.addAll(index, elements);
+  }
+
+  @Override
   public void clear() {
     delegate.clear();
   }
