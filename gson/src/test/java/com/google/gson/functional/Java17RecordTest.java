@@ -165,7 +165,7 @@ public final class Java17RecordTest {
         .isEqualTo(
             "Failed to invoke constructor '"
                 + LocalRecord.class.getName()
-                + "(String)' with args [value]");
+                + "(String)' with 1 args");
     assertThat(e).hasCauseThat().isSameInstanceAs(LocalRecord.thrownException);
   }
 
