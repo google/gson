@@ -86,9 +86,7 @@ public enum ToNumberPolicy implements ToNumberStrategy {
           Number number = ((JsonTreeReader) in).nextJsonElement().getAsNumber();
           // Same as above: don't leak a `Long` which `LongSerializationPolicy.STRING` would
           // serialize as a JSON string
-          return number instanceof Long
-              ? new LazilyParsedNumber(number.toString(), true)
-              : number;
+          return number instanceof Long ? new LazilyParsedNumber(number.toString(), true) : number;
         }
       }
       return new LazilyParsedNumber(in.nextString(), guaranteedValidJsonNumber);
