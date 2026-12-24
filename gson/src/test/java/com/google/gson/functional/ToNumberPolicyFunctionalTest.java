@@ -21,15 +21,19 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.LongSerializationPolicy;
 import com.google.gson.Strictness;
 import com.google.gson.ToNumberPolicy;
 import com.google.gson.ToNumberStrategy;
+import com.google.gson.TypeAdapter;
 import com.google.gson.internal.LazilyParsedNumber;
 import com.google.gson.internal.bind.JsonTreeReader;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
+import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
@@ -37,6 +41,7 @@ import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 
 public class ToNumberPolicyFunctionalTest {
@@ -87,21 +92,25 @@ public class ToNumberPolicyFunctionalTest {
 
     // Integer.MIN_VALUE - 1
     number = gson.fromJson("-2147483649", Object.class);
-    assertThat(number).isEqualTo(-2147483649L);
-    assertThat(number).isInstanceOf(Long.class);
+    assertThat(number).isEqualTo(new LazilyParsedNumber("-2147483649"));
+    assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     // Integer.MAX_VALUE + 1
     number = gson.fromJson("2147483648", Object.class);
-    assertThat(number).isEqualTo(2147483648L);
-    assertThat(number).isInstanceOf(Long.class);
+    assertThat(number).isEqualTo(new LazilyParsedNumber("2147483648"));
+    assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     number = gson.fromJson(Long.toString(Long.MIN_VALUE), Object.class);
-    assertThat(number).isEqualTo(Long.MIN_VALUE);
-    assertThat(number).isInstanceOf(Long.class);
+    assertThat(number).isEqualTo(new LazilyParsedNumber(Long.toString(Long.MIN_VALUE)));
+    assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     number = gson.fromJson(Long.toString(Long.MAX_VALUE), Object.class);
-    assertThat(number).isEqualTo(Long.MAX_VALUE);
-    assertThat(number).isInstanceOf(Long.class);
+    assertThat(number).isEqualTo(new LazilyParsedNumber(Long.toString(Long.MAX_VALUE)));
+    assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     // Long.MIN_VALUE - 1
     number = gson.fromJson("-9223372036854775809", Object.class);
@@ -129,6 +138,76 @@ public class ToNumberPolicyFunctionalTest {
     assertThat(number).isEqualTo(new LazilyParsedNumber("10.0"));
     lazyNumber = (LazilyParsedNumber) number;
     assertThat(lazyNumber.isGuaranteedValidJsonNumber()).isTrue();
+  }
+
+  @Test
+  public void testAsLazilyParsedNumbersCustomLongAdapter() {
+    TypeAdapter<Long> customLongAdapter =
+        new TypeAdapter<Long>() {
+          @Override
+          public void write(JsonWriter out, Long value) throws IOException {
+            out.value("custom-" + value);
+          }
+
+          @Override
+          public Long read(JsonReader in) throws IOException {
+            return Long.valueOf(in.nextString().replace("custom-", ""));
+          }
+        };
+    Gson gson =
+        new GsonBuilder()
+            .setLongSerializationPolicy(LongSerializationPolicy.STRING)
+            .registerTypeAdapter(Long.class, customLongAdapter)
+            .create();
+
+    Number[] numbers = gson.fromJson("[5,3000000000]", Number[].class);
+    assertThat(gson.toJson(numbers)).isEqualTo("[5,3000000000]");
+
+    // Explicitly declared Long values still use the custom adapter
+    assertThat(gson.toJson(3000000000L)).isEqualTo("\"custom-3000000000\"");
+  }
+
+  @Test
+  public void testAsLazilyParsedNumbersObjectFromJsonElement() {
+    Gson gson =
+        new GsonBuilder()
+            .setLongSerializationPolicy(LongSerializationPolicy.STRING)
+            .setObjectToNumberStrategy(ToNumberPolicy.LAZILY_PARSED_NUMBER)
+            .create();
+    JsonObject tree = new JsonObject();
+    tree.addProperty("small", 5);
+    tree.addProperty("large", 3000000000L);
+
+    Object object = gson.fromJson(tree, Object.class);
+    assertThat(gson.toJson(object)).isEqualTo("{\"small\":5,\"large\":3000000000}");
+
+    Object large = ((Map<?, ?>) object).get("large");
+    assertThat(large).isInstanceOf(LazilyParsedNumber.class);
+    assertThat(((LazilyParsedNumber) large).isGuaranteedValidJsonNumber()).isTrue();
+  }
+
+  @Test
+  public void testAsLazilyParsedNumbersWithLongSerializationPolicyString() {
+    Gson gson =
+        new GsonBuilder().setLongSerializationPolicy(LongSerializationPolicy.STRING).create();
+
+    Number[] numbers = gson.fromJson("[5,3000000000]", Number[].class);
+    assertThat(gson.toJson(numbers)).isEqualTo("[5,3000000000]");
+
+    Gson gsonObject =
+        new GsonBuilder()
+            .setLongSerializationPolicy(LongSerializationPolicy.STRING)
+            .setObjectToNumberStrategy(ToNumberPolicy.LAZILY_PARSED_NUMBER)
+            .create();
+    Object object = gsonObject.fromJson("[5,3000000000,3000000000.5]", Object.class);
+    assertThat(gsonObject.toJson(object)).isEqualTo("[5,3000000000,3000000000.5]");
+
+    // A Long coming from a JsonElement tree reader must not leak either
+    Number treeNumber = gson.fromJson(new JsonPrimitive(3000000000L), Number.class);
+    assertThat(gson.toJson(treeNumber)).isEqualTo("3000000000");
+
+    // Explicitly declared Long values still follow the serialization policy
+    assertThat(gson.toJson(3000000000L)).isEqualTo("\"3000000000\"");
   }
 
   @Test

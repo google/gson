@@ -72,13 +72,21 @@ public enum ToNumberPolicy implements ToNumberStrategy {
             long longValue = in.nextLong();
             int intValue = (int) longValue;
             boolean fitsInt = intValue == longValue;
-            return fitsInt ? (Number) intValue : (Number) longValue;
+            // Don't return `Long` here: when such a value is serialized, Gson looks up the
+            // adapter for its runtime type, and `Long` is affected by
+            // `LongSerializationPolicy.STRING`. Long.toString() is always a valid JSON number.
+            return fitsInt
+                ? (Number) intValue
+                : new LazilyParsedNumber(Long.toString(longValue), true);
           }
           // Note: Don't try `JsonReader#nextDouble()` because it might be lossy
 
           guaranteedValidJsonNumber = true;
         } else if (readerClass == JsonTreeReader.class) {
-          return ((JsonTreeReader) in).nextJsonElement().getAsNumber();
+          Number number = ((JsonTreeReader) in).nextJsonElement().getAsNumber();
+          // Same as above: don't leak a `Long` which `LongSerializationPolicy.STRING` would
+          // serialize as a JSON string
+          return number instanceof Long ? new LazilyParsedNumber(number.toString(), true) : number;
         }
       }
       return new LazilyParsedNumber(in.nextString(), guaranteedValidJsonNumber);
