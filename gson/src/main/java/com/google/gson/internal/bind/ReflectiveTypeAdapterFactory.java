@@ -677,16 +677,16 @@ public final class ReflectiveTypeAdapterFactory implements TypeAdapterFactory {
         throw new RuntimeException(
             "Failed to invoke constructor '"
                 + ReflectionHelper.constructorToString(constructor)
-                + "' with args "
-                + Arrays.toString(accumulator),
+                + "' with "
+                + accumulator.length + " args",
             e);
       } catch (InvocationTargetException e) {
         // TODO: JsonParseException ?
         throw new RuntimeException(
             "Failed to invoke constructor '"
                 + ReflectionHelper.constructorToString(constructor)
-                + "' with args "
-                + Arrays.toString(accumulator),
+                + "' with "
+                + accumulator.length + " args",
             e.getCause());
       }
     }
