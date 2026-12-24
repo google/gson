@@ -179,7 +179,7 @@ public void testAsLazilyParsedNumbersCustomLongAdapter() {
 
     Object large = ((Map<?, ?>) object).get("large");
     assertThat(large).isInstanceOf(LazilyParsedNumber.class);
-     large).isGuaranteedValidJsonNumber()).isTrue();
+     assertThat(((LazilyParsedNumber) large).isGuaranteedValidJsonNumber()).isTrue();
   }
 
   @Test
