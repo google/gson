@@ -183,7 +183,7 @@ public class ToNumberPolicyFunctionalTest {
 
     Object large = ((Map<?, ?>) object).get("large");
     assertThat(large).isInstanceOf(LazilyParsedNumber.class);
-     assertThat(((LazilyParsedNumber) large).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(((LazilyParsedNumber) large).isGuaranteedValidJsonNumber()).isTrue();
   }
 
   @Test
