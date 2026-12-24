@@ -55,6 +55,7 @@ import java.util.GregorianCalendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TimeZone;
@@ -325,6 +326,47 @@ public class DefaultTypeAdaptersTest {
   @Test
   public void testLocaleDeserializationRoot() {
     assertThat(gson.fromJson("\"\"", Locale.class)).isEqualTo(Locale.ROOT);
+  }
+
+  @Test
+  public void testLocaleKeysDistinguishRootFromUndeterminedLanguage() {
+    var locales =
+        gson.fromJson(
+            "{\"\":1,\"und\":2,\"und-Latn\":3}", new TypeToken<Map<Locale, Integer>>() {});
+    assertThat(locales)
+        .containsExactly(
+            Locale.ROOT, 1, new Locale("und"), 2, Locale.forLanguageTag("und-Latn"), 3);
+  }
+
+  @Test
+  public void testLocaleRoundTripWithScriptAndExtensions() {
+    Locale target =
+        new Locale.Builder()
+            .setLanguage("zh")
+            .setScript("Hans")
+            .setRegion("CN")
+            .setExtension('u', "nu-latn")
+            .build();
+    assertThat(gson.fromJson(gson.toJson(target), Locale.class)).isEqualTo(target);
+  }
+
+  @Test
+  public void testLocaleRoundTripWithMultiPartVariant() {
+    Locale target = new Locale("de", "DE", "EURO_POSIX");
+    assertThat(gson.fromJson(gson.toJson(target), Locale.class)).isEqualTo(target);
+  }
+
+  @Test
+  public void testLocaleSerializationWithLongVariantSubtag(
+      @TestParameter({"Traditional_WIN", "EURO_PREFERENCE"}) String variant) {
+    Locale target = new Locale("de", "DE", variant);
+    assertThat(gson.toJson(target)).isEqualTo("\"de_DE_" + variant + "\"");
+  }
+
+  @Test
+  public void testLocaleDeserializationWithMalformedLanguageTag(
+      @TestParameter({"en US", "en-US-"}) String language) {
+    assertThat(gson.fromJson("\"" + language + "\"", Locale.class)).isEqualTo(new Locale(language));
   }
 
   @Test
