@@ -92,20 +92,20 @@ public class ToNumberPolicyFunctionalTest {
 
     // Integer.MIN_VALUE - 1
     number = gson.fromJson("-2147483649", Object.class);
-    assertThat(number).isEqualTo(new LazilyParsedNumber("-2147483649"));     assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isEqualTo(new LazilyParsedNumber("-2147483649"));      assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
     assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     // Integer.MAX_VALUE + 1
     number = gson.fromJson("2147483648", Object.class);
-    assertThat(number).isEqualTo(new LazilyParsedNumber("2147483648"));     assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isEqualTo(new LazilyParsedNumber("2147483648"));      assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
     assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     number = gson.fromJson(Long.toString(Long.MIN_VALUE), Object.class);
-    assertThat(number).isEqualTo(new LazilyParsedNumber(Long.toString(Long.MIN_VALUE)));     assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isEqualTo(new LazilyParsedNumber(Long.toString(Long.MIN_VALUE)));      assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
     assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     number = gson.fromJson(Long.toString(Long.MAX_VALUE), Object.class);
-    assertThat(number).isEqualTo(new LazilyParsedNumber(Long.toString(Long.MAX_VALUE)));     assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
+    assertThat(number).isEqualTo(new LazilyParsedNumber(Long.toString(Long.MAX_VALUE)));      assertThat(((LazilyParsedNumber) number).isGuaranteedValidJsonNumber()).isTrue();
     assertThat(number).isInstanceOf(LazilyParsedNumber.class);
 
     // Long.MIN_VALUE - 1
@@ -179,7 +179,7 @@ public void testAsLazilyParsedNumbersCustomLongAdapter() {
 
     Object large = ((Map<?, ?>) object).get("large");
     assertThat(large).isInstanceOf(LazilyParsedNumber.class);
-    assertThat(((LazilyParsedNumber) large).isGuaranteedValidJsonNumber()).isTrue();
+     large).isGuaranteedValidJsonNumber()).isTrue();
   }
 
   @Test
