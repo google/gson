@@ -966,7 +966,8 @@ public final class TypeAdapters {
           if (locale.isEmpty()) {
             return Locale.ROOT;
           }
-          if (locale.indexOf('_') < 0) {
+          // Keep bare languages on the legacy path: a language tag maps "und" to Locale.ROOT.
+          if (locale.indexOf('-') >= 0 && locale.indexOf('_') < 0) {
             try {
               return new Locale.Builder().setLanguageTag(locale).build();
             } catch (IllformedLocaleException e) {

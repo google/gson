@@ -55,6 +55,7 @@ import java.util.GregorianCalendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TimeZone;
@@ -325,6 +326,16 @@ public class DefaultTypeAdaptersTest {
   @Test
   public void testLocaleDeserializationRoot() {
     assertThat(gson.fromJson("\"\"", Locale.class)).isEqualTo(Locale.ROOT);
+  }
+
+  @Test
+  public void testLocaleKeysDistinguishRootFromUndeterminedLanguage() {
+    var locales =
+        gson.fromJson(
+            "{\"\":1,\"und\":2,\"und-Latn\":3}", new TypeToken<Map<Locale, Integer>>() {});
+    assertThat(locales)
+        .containsExactly(
+            Locale.ROOT, 1, new Locale("und"), 2, Locale.forLanguageTag("und-Latn"), 3);
   }
 
   @Test
