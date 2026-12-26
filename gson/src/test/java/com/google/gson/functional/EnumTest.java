@@ -199,6 +199,36 @@ public class EnumTest {
     assertThat(actualMap).isEqualTo(expectedMap);
   }
 
+  @Test
+  public void testEnumMapWithSerializedNameKeys() {
+    EnumMap<Gender, String> map = new EnumMap<>(Gender.class);
+    map.put(Gender.MALE, "test");
+    String json = gson.toJson(map);
+    assertThat(json).isEqualTo("{\"boy\":\"test\"}");
+
+    Type type = new TypeToken<EnumMap<Gender, String>>() {}.getType();
+    EnumMap<Gender, String> actual = gson.fromJson(json, type);
+    assertThat(actual).containsExactly(Gender.MALE, "test");
+  }
+
+  @Test
+  public void testMapWithSerializedNameEnumKeys() {
+    Map<Gender, String> map = Collections.singletonMap(Gender.FEMALE, "test");
+    String json = gson.toJson(map);
+    assertThat(json).isEqualTo("{\"girl\":\"test\"}");
+
+    Type type = new TypeToken<Map<Gender, String>>() {}.getType();
+    Map<Gender, String> actual = gson.fromJson(json, type);
+    assertThat(actual).containsExactly(Gender.FEMALE, "test");
+  }
+
+  @Test
+  public void testMapWithCustomToStringEnumKeys() {
+    // Without @SerializedName, the historical String.valueOf(key) conversion is kept
+    Map<CustomToString, String> map = Collections.singletonMap(CustomToString.A, "test");
+    assertThat(gson.toJson(map)).isEqualTo("{\"test\":\"test\"}");
+  }
+
   private enum Roshambo {
     ROCK {
       @Override
