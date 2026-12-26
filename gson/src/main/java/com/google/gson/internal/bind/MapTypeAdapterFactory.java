@@ -286,10 +286,12 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
     }
 
     /**
-     * Returns the JSON object member name for a map key. Enum keys use their {@link
-     * SerializedName} value when present, matching how enum values are written and how map keys
-     * are read back; other keys keep the historical {@code String.valueOf(key)} behaviour, so a
-     * custom {@code toString()} is unaffected.
+     * Returns the JSON object name for a map key when complex map key serialization is disabled.
+     *
+     * <p>Enum keys use their {@link SerializedName} value if present, matching how enum values are
+     * written and how map keys are read back. Other keys keep the historical {@link
+     * String#valueOf(Object)} conversion, so enums without the annotation which override {@code
+     * toString()} are unaffected.
      */
     private String mapKeyName(Object key) {
       if (key instanceof Enum) {
@@ -304,7 +306,8 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
             return serializedName.value();
           }
         } catch (NoSuchFieldException e) {
-          // Fall through to String.valueOf(key).
+          // An enum constant always has a corresponding field, so this should not happen;
+          // fall through to the default conversion below.
         }
       }
       return String.valueOf(key);

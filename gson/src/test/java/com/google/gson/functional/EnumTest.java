@@ -207,8 +207,8 @@ public class EnumTest {
     assertThat(json).isEqualTo("{\"boy\":\"test\"}");
 
     Type type = new TypeToken<EnumMap<Gender, String>>() {}.getType();
-    EnumMap<Gender, String> actualMap = gson.fromJson(json, type);
-    assertThat(actualMap).containsExactly(Gender.MALE, "test");
+    EnumMap<Gender, String> actual = gson.fromJson(json, type);
+    assertThat(actual).containsExactly(Gender.MALE, "test");
   }
 
   @Test
@@ -218,15 +218,15 @@ public class EnumTest {
     assertThat(json).isEqualTo("{\"girl\":\"test\"}");
 
     Type type = new TypeToken<Map<Gender, String>>() {}.getType();
-    Map<Gender, String> actualMap = gson.fromJson(json, type);
-    assertThat(actualMap).containsExactly(Gender.FEMALE, "test");
+    Map<Gender, String> actual = gson.fromJson(json, type);
+    assertThat(actual).containsExactly(Gender.FEMALE, "test");
   }
 
   @Test
   public void testMapWithCustomToStringEnumKeys() {
+    // Without @SerializedName, the historical String.valueOf(key) conversion is kept
     Map<CustomToString, String> map = Collections.singletonMap(CustomToString.A, "test");
-    String json = gson.toJson(map);
-    assertThat(json).isEqualTo("{\"test\":\"test\"}");
+    assertThat(gson.toJson(map)).isEqualTo("{\"test\":\"test\"}");
   }
 
   private enum Roshambo {
