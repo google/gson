@@ -22,6 +22,7 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
+import com.google.gson.annotations.SerializedName;
 import com.google.gson.internal.ConstructorConstructor;
 import com.google.gson.internal.GsonTypes;
 import com.google.gson.internal.JsonReaderInternalAccess;
@@ -246,7 +247,7 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
       if (!complexMapKeySerialization) {
         out.beginObject();
         for (Map.Entry<K, V> entry : map.entrySet()) {
-          out.name(String.valueOf(entry.getKey()));
+          out.name(mapKeyName(entry.getKey()));
           valueTypeAdapter.write(out, entry.getValue());
         }
         out.endObject();
@@ -282,6 +283,31 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
         }
         out.endObject();
       }
+    }
+
+    /**
+     * Returns the JSON object member name for a map key. Enum keys use their {@link
+     * SerializedName} value when present, matching how enum values are written and how map keys
+     * are read back; other keys keep the historical {@code String.valueOf(key)} behaviour, so a
+     * custom {@code toString()} is unaffected.
+     */
+    private String mapKeyName(Object key) {
+      if (key instanceof Enum) {
+        Enum<?> enumKey = (Enum<?>) key;
+        try {
+          SerializedName serializedName =
+              enumKey
+                  .getDeclaringClass()
+                  .getField(enumKey.name())
+                  .getAnnotation(SerializedName.class);
+          if (serializedName != null) {
+            return serializedName.value();
+          }
+        } catch (NoSuchFieldException e) {
+          // Fall through to String.valueOf(key).
+        }
+      }
+      return String.valueOf(key);
     }
 
     private String keyToString(JsonElement keyElement) {
