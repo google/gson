@@ -33,6 +33,7 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
@@ -295,19 +296,24 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
      */
     private String mapKeyName(Object key) {
       if (key instanceof Enum) {
-        Enum<?> enumKey = (Enum<?>) key;
-        try {
-          SerializedName serializedName =
-              enumKey
-                  .getDeclaringClass()
-                  .getField(enumKey.name())
-                  .getAnnotation(SerializedName.class);
-          if (serializedName != null) {
-            return serializedName.value();
+        // Look up the constant by identity instead of by name: with obfuscation (ProGuard / R8)
+        // the field name no longer matches Enum#name(), so getField(name()) would fail.
+        for (Field field : ((Enum<?>) key).getDeclaringClass().getDeclaredFields()) {
+          if (field.isEnumConstant()) {
+            field.setAccessible(true);
+            try {
+              if (field.get(null) == key) {
+                SerializedName serializedName = field.getAnnotation(SerializedName.class);
+                if (serializedName != null) {
+                  return serializedName.value();
+                }
+                break;
+              }
+            } catch (IllegalAccessException e) {
+              // Should not happen due to setAccessible above; fall through to default below.
+              break;
+            }
           }
-        } catch (NoSuchFieldException e) {
-          // An enum constant always has a corresponding field, so this should not happen;
-          // fall through to the default conversion below.
         }
       }
       return String.valueOf(key);

@@ -21,6 +21,10 @@ import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
+import com.google.gson.reflect.TypeToken;
+import java.lang.reflect.Type;
+import java.util.Collections;
+import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -56,5 +60,17 @@ public class EnumWithObfuscatedTest {
 
     assertThat(gson.fromJson("\"MAIL\"", Gender.class)).isEqualTo(Gender.MALE);
     assertThat(gson.toJson(Gender.MALE, Gender.class)).isEqualTo("\"MAIL\"");
+  }
+
+  @Test
+  public void testEnumMapKeyWithObfuscated() {
+    // The enum constant field is obfuscated, so its name no longer matches Enum#name();
+    // the @SerializedName value must still be used as the JSON object name for map keys.
+    Map<Gender, String> map = Collections.singletonMap(Gender.MALE, "test");
+    assertThat(gson.toJson(map)).isEqualTo("{\"MAIL\":\"test\"}");
+
+    Type type = new TypeToken<Map<Gender, String>>() {}.getType();
+    Map<Gender, String> actual = gson.fromJson("{\"MAIL\":\"test\"}", type);
+    assertThat(actual).containsExactly(Gender.MALE, "test");
   }
 }

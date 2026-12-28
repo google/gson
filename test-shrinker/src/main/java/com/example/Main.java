@@ -14,7 +14,9 @@ import java.time.LocalTime;
 import java.time.OffsetTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
@@ -250,6 +252,26 @@ public class Main {
         outputConsumer,
         "Read: Enum SerializedName",
         () -> fromJson(gson, "\"two\"", EnumClassWithSerializedName.class).toString());
+
+    // Enum constant used as map key: @SerializedName value must be the JSON object name
+    // even though the constant field is obfuscated.
+    Gson compactGson = new Gson();
+    TestExecutor.run(
+        outputConsumer,
+        "Write: Enum SerializedName map key",
+        () -> compactGson.toJson(Collections.singletonMap(EnumClassWithSerializedName.FIRST, 1)));
+    TestExecutor.run(
+        outputConsumer,
+        "Read: Enum SerializedName map key",
+        () -> {
+          Map<?, ?> deserialized =
+              compactGson.fromJson(
+                  "{\"two\": 2}",
+                  TypeToken.getParameterized(
+                          Map.class, EnumClassWithSerializedName.class, Integer.class)
+                      .getType());
+          return deserialized.toString();
+        });
   }
 
   private static void testExposeAnnotation(BiConsumer<String, String> outputConsumer) {
