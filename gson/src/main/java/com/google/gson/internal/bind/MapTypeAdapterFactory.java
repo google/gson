@@ -300,7 +300,6 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
         // the field name no longer matches Enum#name(), so getField(name()) would fail.
         for (Field field : ((Enum<?>) key).getDeclaringClass().getDeclaredFields()) {
           if (field.isEnumConstant()) {
-            field.setAccessible(true);
             try {
               if (field.get(null) == key) {
                 SerializedName serializedName = field.getAnnotation(SerializedName.class);
@@ -310,8 +309,19 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
                 break;
               }
             } catch (IllegalAccessException e) {
-              // Should not happen due to setAccessible above; fall through to default below.
-              break;
+              // Enum class is not public; retry with access override (as EnumTypeAdapter does).
+              field.setAccessible(true);
+              try {
+                if (field.get(null) == key) {
+                  SerializedName serializedName = field.getAnnotation(SerializedName.class);
+                  if (serializedName != null) {
+                    return serializedName.value();
+                  }
+                  break;
+                }
+              } catch (IllegalAccessException ignored) {
+                break;
+              }
             }
           }
         }
