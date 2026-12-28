@@ -22,6 +22,7 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
+import com.google.gson.annotations.SerializedName;
 import com.google.gson.internal.ConstructorConstructor;
 import com.google.gson.internal.GsonTypes;
 import com.google.gson.internal.JsonReaderInternalAccess;
@@ -32,10 +33,14 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Adapts maps to either JSON objects or JSON arrays.
@@ -162,6 +167,10 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
     private final TypeAdapter<K> keyTypeAdapter;
     private final TypeAdapter<V> valueTypeAdapter;
     private final ObjectConstructor<? extends Map<K, V>> constructor;
+    // Cache of @SerializedName values per enum class, built once per class so that writing a
+    // map does not repeat the reflective lookup for every key. The inner maps are never
+    // modified after publication through the ConcurrentHashMap, so concurrent reads are safe.
+    private final Map<Class<?>, Map<Enum<?>, String>> enumKeyNames = new ConcurrentHashMap<>();
 
     Adapter(
         TypeAdapter<K> keyTypeAdapter,
@@ -246,7 +255,7 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
       if (!complexMapKeySerialization) {
         out.beginObject();
         for (Map.Entry<K, V> entry : map.entrySet()) {
-          out.name(String.valueOf(entry.getKey()));
+          out.name(mapKeyName(entry.getKey()));
           valueTypeAdapter.write(out, entry.getValue());
         }
         out.endObject();
@@ -282,6 +291,55 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
         }
         out.endObject();
       }
+    }
+
+    /**
+     * Returns the JSON object name for a map key when complex map key serialization is disabled.
+     *
+     * <p>Enum keys use their {@link SerializedName} value if present, matching how enum values are
+     * written and how map keys are read back. Other keys keep the historical {@link
+     * String#valueOf(Object)} conversion, so enums without the annotation which override {@code
+     * toString()} are unaffected.
+     */
+    private String mapKeyName(Object key) {
+      if (key instanceof Enum) {
+        Enum<?> enumKey = (Enum<?>) key;
+        Map<Enum<?>, String> names = enumKeyNames.get(enumKey.getDeclaringClass());
+        if (names == null) {
+          names = buildEnumKeyNames(enumKey.getDeclaringClass());
+          Map<Enum<?>, String> existing =
+              enumKeyNames.putIfAbsent(enumKey.getDeclaringClass(), names);
+          if (existing != null) {
+            names = existing;
+          }
+        }
+        String name = names.get(enumKey);
+        if (name != null) {
+          return name;
+        }
+      }
+      return String.valueOf(key);
+    }
+
+    private Map<Enum<?>, String> buildEnumKeyNames(Class<?> enumClass) {
+      Map<Enum<?>, String> names = new HashMap<>();
+      // Look up constants by identity instead of by name: with obfuscation (ProGuard / R8)
+      // the field name no longer matches Enum#name(), so getField(name()) would fail.
+      for (Field field : EnumTypeAdapter.getEnumConstantsFields(enumClass)) {
+        SerializedName serializedName = field.getAnnotation(SerializedName.class);
+        if (serializedName == null) {
+          continue;
+        }
+        try {
+          names.put((Enum<?>) field.get(null), serializedName.value());
+        } catch (IllegalAccessException e) {
+          // IllegalAccessException should be impossible due to the `setAccessible` call in
+          // `getEnumConstantsFields`; and even that should probably not fail since enum
+          // constants are implicitly public
+          throw new AssertionError(e);
+        }
+      }
+      return Collections.unmodifiableMap(names);
     }
 
     private String keyToString(JsonElement keyElement) {
