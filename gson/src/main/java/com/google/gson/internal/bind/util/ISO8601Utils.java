@@ -64,7 +64,11 @@ public final class ISO8601Utils {
    *
    * @param date the date to format
    * @return the date formatted as 'yyyy-MM-ddThh:mm:ssZ'
+   * @deprecated Not used internally within Gson.<br>
+   *     For external users: {@code ISO8601Utils} is a Gson-internal class; prefer {@code java.time}
+   *     for date formatting.
    */
+  @Deprecated
   public static String format(Date date) {
     return format(date, false, TIMEZONE_UTC);
   }
@@ -75,7 +79,11 @@ public final class ISO8601Utils {
    * @param date the date to format
    * @param millis true to include millis precision otherwise false
    * @return the date formatted as 'yyyy-MM-ddThh:mm:ss[.sss]Z'
+   * @deprecated Not used internally within Gson.<br>
+   *     For external users: {@code ISO8601Utils} is a Gson-internal class; prefer {@code java.time}
+   *     for date formatting.
    */
+  @Deprecated
   public static String format(Date date, boolean millis) {
     return format(date, millis, TIMEZONE_UTC);
   }
@@ -87,7 +95,11 @@ public final class ISO8601Utils {
    * @param millis true to include millis precision otherwise false
    * @param tz timezone to use for the formatting (UTC will produce 'Z')
    * @return the date formatted as yyyy-MM-ddThh:mm:ss[.sss][Z|[+-]hh:mm]
+   * @deprecated Not used internally within Gson.<br>
+   *     For external users: {@code ISO8601Utils} is a Gson-internal class; prefer {@code java.time}
+   *     for date formatting.
    */
+  @Deprecated
   public static String format(Date date, boolean millis, TimeZone tz) {
     Calendar calendar = new GregorianCalendar(tz, Locale.US);
     calendar.setTime(date);
