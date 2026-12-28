@@ -64,30 +64,39 @@ class EnumTypeAdapter<T extends Enum<T>> extends TypeAdapter<T> {
   private final Map<String, T> stringToConstant;
   private final Map<T, String> constantToName;
 
+  /**
+   * Returns the fields of the enum constants of {@code enumClass}, made accessible.
+   *
+   * <p>Uses reflection to find enum constants to work around name mismatches for obfuscated
+   * classes, where the field name no longer matches {@link Enum#name()}.
+   */
+  static Field[] getEnumConstantsFields(Class<?> enumClass) {
+    Field[] fields = enumClass.getDeclaredFields();
+    int constantCount = 0;
+    for (Field f : fields) {
+      // Filter out non-constant fields, replacing elements as we go
+      if (f.isEnumConstant()) {
+        fields[constantCount++] = f;
+      }
+    }
+
+    // Trim the array to the new length. Every enum type can be expected to have at least
+    // one declared field which is not an enum constant, namely the implicit $VALUES array
+    fields = Arrays.copyOf(fields, constantCount);
+
+    AccessibleObject.setAccessible(fields, true);
+    return fields;
+  }
+
   private EnumTypeAdapter(Class<T> classOfT) {
     try {
-      // Uses reflection to find enum constants to work around name mismatches for obfuscated
-      // classes
-      Field[] fields = classOfT.getDeclaredFields();
-      int constantCount = 0;
-      for (Field f : fields) {
-        // Filter out non-constant fields, replacing elements as we go
-        if (f.isEnumConstant()) {
-          fields[constantCount++] = f;
-        }
-      }
+      Field[] fields = getEnumConstantsFields(classOfT);
 
-      // Trim the array to the new length. Every enum type can be expected to have at least
-      // one declared field which is not an enum constant, namely the implicit $VALUES array
-      fields = Arrays.copyOf(fields, constantCount);
-
-      int hashMapCapacity = calculateHashMapCapacity(constantCount);
+      int hashMapCapacity = calculateHashMapCapacity(fields.length);
       nameToConstant = new HashMap<>(hashMapCapacity);
       stringToConstant = new HashMap<>(hashMapCapacity);
       // Don't use `EnumMap` here; that can break when using ProGuard or R8
       constantToName = new HashMap<>(hashMapCapacity);
-
-      AccessibleObject.setAccessible(fields, true);
 
       for (Field constantField : fields) {
         @SuppressWarnings("unchecked")

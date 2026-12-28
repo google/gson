@@ -325,10 +325,7 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
       Map<Enum<?>, String> names = new HashMap<>();
       // Look up constants by identity instead of by name: with obfuscation (ProGuard / R8)
       // the field name no longer matches Enum#name(), so getField(name()) would fail.
-      for (Field field : enumClass.getDeclaredFields()) {
-        if (!field.isEnumConstant()) {
-          continue;
-        }
+      for (Field field : EnumTypeAdapter.getEnumConstantsFields(enumClass)) {
         SerializedName serializedName = field.getAnnotation(SerializedName.class);
         if (serializedName == null) {
           continue;
@@ -336,13 +333,10 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
         try {
           names.put((Enum<?>) field.get(null), serializedName.value());
         } catch (IllegalAccessException e) {
-          // Enum class is not public; retry with access override (as EnumTypeAdapter does).
-          field.setAccessible(true);
-          try {
-            names.put((Enum<?>) field.get(null), serializedName.value());
-          } catch (IllegalAccessException ignored) {
-            // Leave this constant uncached; mapKeyName falls back to String.valueOf(key).
-          }
+          // IllegalAccessException should be impossible due to the `setAccessible` call in
+          // `getEnumConstantsFields`; and even that should probably not fail since enum
+          // constants are implicitly public
+          throw new AssertionError(e);
         }
       }
       return Collections.unmodifiableMap(names);
