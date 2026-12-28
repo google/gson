@@ -321,7 +321,7 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
       return String.valueOf(key);
     }
 
-    private static Map<Enum<?>, String> buildEnumKeyNames(Class<?> enumClass) {
+    private Map<Enum<?>, String> buildEnumKeyNames(Class<?> enumClass) {
       Map<Enum<?>, String> names = new HashMap<>();
       // Look up constants by identity instead of by name: with obfuscation (ProGuard / R8)
       // the field name no longer matches Enum#name(), so getField(name()) would fail.
