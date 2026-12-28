@@ -49,6 +49,7 @@ public class ISO8601UtilsTest {
     calendar.clear();
     calendar.set(2018, Calendar.JUNE, 25);
     Date date = calendar.getTime();
+    @SuppressWarnings("deprecation")
     String dateStr = ISO8601Utils.format(date);
     String expectedDate = "2018-06-25T00:00:00Z";
     assertThat(dateStr).isEqualTo(expectedDate);
@@ -59,6 +60,7 @@ public class ISO8601UtilsTest {
   public void testDateFormatWithMilliseconds() {
     long time = 1530209176870L;
     Date date = new Date(time);
+    @SuppressWarnings("deprecation")
     String dateStr = ISO8601Utils.format(date, true);
     String expectedDate = "2018-06-28T18:06:16.870Z";
     assertThat(dateStr).isEqualTo(expectedDate);
@@ -69,6 +71,7 @@ public class ISO8601UtilsTest {
   public void testDateFormatWithTimezone() {
     long time = 1530209176870L;
     Date date = new Date(time);
+    @SuppressWarnings("deprecation")
     String dateStr = ISO8601Utils.format(date, true, TimeZone.getTimeZone("Brazil/East"));
     String expectedDate = "2018-06-28T15:06:16.870-03:00";
     assertThat(dateStr).isEqualTo(expectedDate);
