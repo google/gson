@@ -36,8 +36,11 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Adapts maps to either JSON objects or JSON arrays.
@@ -164,6 +167,10 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
     private final TypeAdapter<K> keyTypeAdapter;
     private final TypeAdapter<V> valueTypeAdapter;
     private final ObjectConstructor<? extends Map<K, V>> constructor;
+    // Cache of @SerializedName values per enum class, built once per class so that writing a
+    // map does not repeat the reflective lookup for every key. The inner maps are never
+    // modified after publication through the ConcurrentHashMap, so concurrent reads are safe.
+    private final Map<Class<?>, Map<Enum<?>, String>> enumKeyNames = new ConcurrentHashMap<>();
 
     Adapter(
         TypeAdapter<K> keyTypeAdapter,
@@ -296,37 +303,49 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
      */
     private String mapKeyName(Object key) {
       if (key instanceof Enum) {
-        // Look up the constant by identity instead of by name: with obfuscation (ProGuard / R8)
-        // the field name no longer matches Enum#name(), so getField(name()) would fail.
-        for (Field field : ((Enum<?>) key).getDeclaringClass().getDeclaredFields()) {
-          if (field.isEnumConstant()) {
-            try {
-              if (field.get(null) == key) {
-                SerializedName serializedName = field.getAnnotation(SerializedName.class);
-                if (serializedName != null) {
-                  return serializedName.value();
-                }
-                break;
-              }
-            } catch (IllegalAccessException e) {
-              // Enum class is not public; retry with access override (as EnumTypeAdapter does).
-              field.setAccessible(true);
-              try {
-                if (field.get(null) == key) {
-                  SerializedName serializedName = field.getAnnotation(SerializedName.class);
-                  if (serializedName != null) {
-                    return serializedName.value();
-                  }
-                  break;
-                }
-              } catch (IllegalAccessException ignored) {
-                break;
-              }
-            }
+        Enum<?> enumKey = (Enum<?>) key;
+        Map<Enum<?>, String> names = enumKeyNames.get(enumKey.getDeclaringClass());
+        if (names == null) {
+          names = buildEnumKeyNames(enumKey.getDeclaringClass());
+          Map<Enum<?>, String> existing =
+              enumKeyNames.putIfAbsent(enumKey.getDeclaringClass(), names);
+          if (existing != null) {
+            names = existing;
           }
+        }
+        String name = names.get(enumKey);
+        if (name != null) {
+          return name;
         }
       }
       return String.valueOf(key);
+    }
+
+    private static Map<Enum<?>, String> buildEnumKeyNames(Class<?> enumClass) {
+      Map<Enum<?>, String> names = new HashMap<>();
+      // Look up constants by identity instead of by name: with obfuscation (ProGuard / R8)
+      // the field name no longer matches Enum#name(), so getField(name()) would fail.
+      for (Field field : enumClass.getDeclaredFields()) {
+        if (!field.isEnumConstant()) {
+          continue;
+        }
+        SerializedName serializedName = field.getAnnotation(SerializedName.class);
+        if (serializedName == null) {
+          continue;
+        }
+        try {
+          names.put((Enum<?>) field.get(null), serializedName.value());
+        } catch (IllegalAccessException e) {
+          // Enum class is not public; retry with access override (as EnumTypeAdapter does).
+          field.setAccessible(true);
+          try {
+            names.put((Enum<?>) field.get(null), serializedName.value());
+          } catch (IllegalAccessException ignored) {
+            // Leave this constant uncached; mapKeyName falls back to String.valueOf(key).
+          }
+        }
+      }
+      return Collections.unmodifiableMap(names);
     }
 
     private String keyToString(JsonElement keyElement) {
