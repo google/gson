@@ -53,6 +53,11 @@ public final class ISO8601Utils {
    */
   private static final TimeZone TIMEZONE_UTC = TimeZone.getTimeZone(UTC_ID);
 
+  @SuppressWarnings("JavaUtilDate")
+  private static Date prolepticGregorianChange() {
+    return new Date(Long.MIN_VALUE);
+  }
+
   /*
   /**********************************************************
   /* Formatting
@@ -89,7 +94,8 @@ public final class ISO8601Utils {
    * @return the date formatted as yyyy-MM-ddThh:mm:ss[.sss][Z|[+-]hh:mm]
    */
   public static String format(Date date, boolean millis, TimeZone tz) {
-    Calendar calendar = new GregorianCalendar(tz, Locale.US);
+    GregorianCalendar calendar = new GregorianCalendar(tz, Locale.US);
+    calendar.setGregorianChange(prolepticGregorianChange());
     calendar.setTime(date);
 
     // estimate capacity of buffer as close as we can (yeah, that's pedantic ;)
@@ -182,7 +188,7 @@ public final class ISO8601Utils {
       if (!hasT && (date.length() <= offset)) {
         GregorianCalendar calendar = new GregorianCalendar();
         // Use the proleptic Gregorian calendar so historical dates match java.time.
-        calendar.setGregorianChange(new Date(Long.MIN_VALUE));
+        calendar.setGregorianChange(prolepticGregorianChange());
         calendar.clear();
         calendar.set(year, month - 1, day);
         calendar.setLenient(false);

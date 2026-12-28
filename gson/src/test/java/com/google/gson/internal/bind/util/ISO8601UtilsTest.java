@@ -138,11 +138,13 @@ public class ISO8601UtilsTest {
         new String[] {
           "1500-03-01T00:00:00Z",
           "1582-10-04T00:00:00Z",
+          "1582-10-10T00:00:00Z",
           "1582-10-15T00:00:00Z",
           "2000-01-01T00:00:00Z"
         }) {
       Date date = ISO8601Utils.parseFully(dateStr);
       assertThat(date.toInstant()).isEqualTo(Instant.parse(dateStr));
+      assertThat(ISO8601Utils.format(date)).isEqualTo(dateStr);
     }
     GregorianCalendar expectedDateOnly = new GregorianCalendar();
     expectedDateOnly.setGregorianChange(new Date(Long.MIN_VALUE));
