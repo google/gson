@@ -17,9 +17,12 @@
 package com.google.gson.functional;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.LongSerializationPolicy;
 import com.google.gson.Strictness;
 import com.google.gson.TypeAdapter;
 import com.google.gson.internal.bind.ReflectiveTypeAdapterFactory;
@@ -149,6 +152,45 @@ public final class JdkOptionalTest {
                 "{\"extra\":1,\"isPresent\":true,\"value\":1234567890123,\"more\":2}",
                 OptionalLong.class))
         .isEqualTo(OptionalLong.of(1234567890123L));
+  }
+
+  @Test
+  public void testOptionalLongWithStringPolicy() {
+    Gson stringGson =
+        new GsonBuilder().setLongSerializationPolicy(LongSerializationPolicy.STRING).create();
+    OptionalLong value = OptionalLong.of(Long.MAX_VALUE);
+    String json = stringGson.toJson(value);
+    assertThat(json).isEqualTo("{\"isPresent\":true,\"value\":\"9223372036854775807\"}");
+    assertThat(stringGson.fromJson(json, OptionalLong.class)).isEqualTo(value);
+    assertThat(stringGson.toJson(OptionalLong.empty()))
+        .isEqualTo("{\"isPresent\":false,\"value\":\"0\"}");
+  }
+
+  @Test
+  public void testOptionalLongRejectsNullValue() {
+    assertThrows(
+        JsonSyntaxException.class,
+        () -> gson.fromJson("{\"isPresent\":true,\"value\":null}", OptionalLong.class));
+  }
+
+  @Test
+  public void testOptionalLongWithPrimitiveAdapter() {
+    TypeAdapter<Long> adapter =
+        new TypeAdapter<Long>() {
+          @Override
+          public Long read(JsonReader in) throws IOException {
+            return Long.parseLong(in.nextString(), 16);
+          }
+
+          @Override
+          public void write(JsonWriter out, Long value) throws IOException {
+            out.value(Long.toHexString(value));
+          }
+        }.nullSafe();
+    Gson customGson = new GsonBuilder().registerTypeAdapter(long.class, adapter).create();
+    String json = "{\"isPresent\":true,\"value\":\"ff\"}";
+    assertThat(customGson.toJson(OptionalLong.of(255))).isEqualTo(json);
+    assertThat(customGson.fromJson(json, OptionalLong.class)).isEqualTo(OptionalLong.of(255));
   }
 
   @Test
