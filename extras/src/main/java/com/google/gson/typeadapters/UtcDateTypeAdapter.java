@@ -181,7 +181,15 @@ public final class UtcDateTypeAdapter extends TypeAdapter<Date> {
             seconds = parseInt(date, offset, offset += 2);
             // milliseconds can be optional in the format
             if (checkOffset(date, offset, '.')) {
-              milliseconds = parseInt(date, offset += 1, offset += 3);
+              offset += 1;
+              int endOffset = indexOfNonDigit(date, offset + 1); // assume at least one digit
+              int parseEndOffset = Math.min(endOffset, offset + 3); // parse up to 3 digits
+              milliseconds = parseInt(date, offset, parseEndOffset);
+              // compensate for "missing" digits
+              for (int i = parseEndOffset - offset; i < 3; i++) {
+                milliseconds *= 10;
+              }
+              offset = endOffset;
             }
           }
         }
@@ -195,18 +203,27 @@ public final class UtcDateTypeAdapter extends TypeAdapter<Date> {
       char timezoneIndicator = date.charAt(offset);
       if (timezoneIndicator == '+' || timezoneIndicator == '-') {
         String timezoneOffset = date.substring(offset);
-        timezoneId = GMT_ID + timezoneOffset;
         offset += timezoneOffset.length();
+        // When timezone has no minutes, we should append it, valid timezones are, for example:
+        // +00:00, +0000 and +00
+        timezoneOffset = timezoneOffset.length() >= 5 ? timezoneOffset : timezoneOffset + "00";
+        timezoneId = GMT_ID + timezoneOffset;
       } else if (timezoneIndicator == 'Z') {
         timezoneId = GMT_ID;
         offset += 1;
+        if (date.length() > offset) {
+          throw new IllegalArgumentException("Trailing data after time zone 'Z'");
+        }
       } else {
         throw new IndexOutOfBoundsException("Invalid time zone indicator " + timezoneIndicator);
       }
 
       TimeZone timezone = TimeZone.getTimeZone(timezoneId);
-      if (!timezone.getID().equals(timezoneId)) {
-        throw new IndexOutOfBoundsException();
+      // The ID always contains a colon, but the offset may have been given without it
+      String actualId = timezone.getID();
+      if (!actualId.equals(timezoneId) && !actualId.replace(":", "").equals(timezoneId)) {
+        throw new IndexOutOfBoundsException(
+            "Mismatching time zone indicator: " + timezoneId + " given, resolves to " + actualId);
       }
 
       Calendar calendar = new GregorianCalendar(timezone);
@@ -277,5 +294,18 @@ public final class UtcDateTypeAdapter extends TypeAdapter<Date> {
       result -= digit;
     }
     return -result;
+  }
+
+  /**
+   * Returns the index of the first character in the string that is not a digit, starting at offset.
+   */
+  private static int indexOfNonDigit(String string, int offset) {
+    for (int i = offset; i < string.length(); i++) {
+      char c = string.charAt(i);
+      if (c < '0' || c > '9') {
+        return i;
+      }
+    }
+    return string.length();
   }
 }
