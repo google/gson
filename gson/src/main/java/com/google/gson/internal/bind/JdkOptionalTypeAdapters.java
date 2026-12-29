@@ -17,6 +17,7 @@
 package com.google.gson.internal.bind;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
@@ -60,7 +61,8 @@ final class JdkOptionalTypeAdapters {
           } else if (rawType == OptionalInt.class) {
             adapter = OPTIONAL_INT;
           } else if (rawType == OptionalLong.class) {
-            adapter = OPTIONAL_LONG;
+            // Match the primitive value field used by reflective serialization.
+            adapter = new OptionalLongAdapter(gson.getAdapter(long.class)).nullSafe();
           } else if (rawType == OptionalDouble.class) {
             adapter = OPTIONAL_DOUBLE;
           }
@@ -142,40 +144,50 @@ final class JdkOptionalTypeAdapters {
         }
       }.nullSafe();
 
-  private static final TypeAdapter<OptionalLong> OPTIONAL_LONG =
-      new TypeAdapter<OptionalLong>() {
-        @Override
-        public OptionalLong read(JsonReader in) throws IOException {
-          boolean isPresent = false;
-          long value = 0;
-          in.beginObject();
-          while (in.hasNext()) {
-            String name = in.nextName();
-            switch (name) {
-              case "isPresent":
-                isPresent = in.nextBoolean();
-                break;
-              case "value":
-                value = in.nextLong();
-                break;
-              default:
-                in.skipValue();
-            }
-          }
-          in.endObject();
-          return isPresent ? OptionalLong.of(value) : OptionalLong.empty();
-        }
+  private static final class OptionalLongAdapter extends TypeAdapter<OptionalLong> {
+    private final TypeAdapter<Long> longAdapter;
 
-        @Override
-        public void write(JsonWriter out, OptionalLong value) throws IOException {
-          out.beginObject();
-          out.name("isPresent");
-          out.value(value.isPresent());
-          out.name("value");
-          out.value(value.orElse(0));
-          out.endObject();
+    OptionalLongAdapter(TypeAdapter<Long> longAdapter) {
+      this.longAdapter = longAdapter;
+    }
+
+    @Override
+    public OptionalLong read(JsonReader in) throws IOException {
+      boolean isPresent = false;
+      long value = 0;
+      in.beginObject();
+      while (in.hasNext()) {
+        String name = in.nextName();
+        switch (name) {
+          case "isPresent":
+            isPresent = in.nextBoolean();
+            break;
+          case "value":
+            Long decoded = longAdapter.read(in);
+            if (decoded == null) {
+              throw new JsonSyntaxException(
+                  "Unexpected null for OptionalLong value at path " + in.getPreviousPath());
+            }
+            value = decoded;
+            break;
+          default:
+            in.skipValue();
         }
-      }.nullSafe();
+      }
+      in.endObject();
+      return isPresent ? OptionalLong.of(value) : OptionalLong.empty();
+    }
+
+    @Override
+    public void write(JsonWriter out, OptionalLong value) throws IOException {
+      out.beginObject();
+      out.name("isPresent");
+      out.value(value.isPresent());
+      out.name("value");
+      longAdapter.write(out, value.orElse(0));
+      out.endObject();
+    }
+  }
 
   private static final TypeAdapter<OptionalDouble> OPTIONAL_DOUBLE =
       new TypeAdapter<OptionalDouble>() {
