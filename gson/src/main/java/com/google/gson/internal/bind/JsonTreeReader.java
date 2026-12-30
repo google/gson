@@ -22,12 +22,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import com.google.gson.internal.NumberLimits;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
@@ -274,7 +274,10 @@ public final class JsonTreeReader extends JsonReader {
     }
     long result;
     try {
-      result = NumberLimits.parseBigDecimal(primitive.getAsString().trim()).longValueExact();
+      result =
+          token == JsonToken.STRING
+              ? primitive.getAsLong()
+              : exactDecimal(primitive).longValueExact();
     } catch (NumberFormatException | ArithmeticException e) {
       throw numberFormatException("Expected a long but was " + primitive.getAsString(), e);
     }
@@ -298,7 +301,10 @@ public final class JsonTreeReader extends JsonReader {
     }
     int result;
     try {
-      result = NumberLimits.parseBigDecimal(primitive.getAsString().trim()).intValueExact();
+      result =
+          token == JsonToken.STRING
+              ? primitive.getAsInt()
+              : exactDecimal(primitive).intValueExact();
     } catch (NumberFormatException | ArithmeticException e) {
       throw numberFormatException("Expected an int but was " + primitive.getAsString(), e);
     }
@@ -307,6 +313,16 @@ public final class JsonTreeReader extends JsonReader {
       pathIndices[stackSize - 1]++;
     }
     return result;
+  }
+
+  private static BigDecimal exactDecimal(JsonPrimitive primitive) {
+    Number number = primitive.getAsNumber();
+    if (number instanceof Double || number instanceof Float) {
+      // The shortest decimal string can round-trip to the same float or double yet represent
+      // a different integer. Convert the binary value directly.
+      return new BigDecimal(number.doubleValue());
+    }
+    return primitive.getAsBigDecimal();
   }
 
   /**

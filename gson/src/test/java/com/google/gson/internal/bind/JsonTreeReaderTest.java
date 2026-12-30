@@ -22,6 +22,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.common.MoreAsserts;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -163,6 +164,36 @@ public class JsonTreeReaderTest {
     assertThat(reader.nextInt()).isEqualTo(123);
     assertThat(reader.nextName()).isEqualTo("l");
     assertThat(reader.nextLong()).isEqualTo(456L);
+  }
+
+  @Test
+  public void testNextIntPreservesIntegralFloat() throws IOException {
+    JsonTreeReader reader = new JsonTreeReader(new JsonPrimitive(0x1p30f));
+    assertThat(reader.nextInt()).isEqualTo(1 << 30);
+  }
+
+  @Test
+  public void testNextLongPreservesIntegralDouble() throws IOException {
+    JsonArray values = new JsonArray();
+    values.add(0x1p60);
+    values.add(-0x1p63);
+    values.add(0x1p63);
+    JsonTreeReader reader = new JsonTreeReader(values);
+    reader.beginArray();
+    assertThat(reader.nextLong()).isEqualTo(1L << 60);
+    assertThat(reader.nextLong()).isEqualTo(Long.MIN_VALUE);
+    NumberFormatException e = assertThrows(NumberFormatException.class, reader::nextLong);
+    assertThat(e).hasMessageThat().contains("path $[2]");
+    reader.skipValue();
+    reader.endArray();
+  }
+
+  @Test
+  public void testNextIntAndLongKeepIntegerStringParsing() throws IOException {
+    JsonTreeReader reader = new JsonTreeReader(new JsonPrimitive("1.0"));
+    assertThrows(NumberFormatException.class, reader::nextInt);
+    assertThrows(NumberFormatException.class, reader::nextLong);
+    assertThat(reader.nextString()).isEqualTo("1.0");
   }
 
   @Test
