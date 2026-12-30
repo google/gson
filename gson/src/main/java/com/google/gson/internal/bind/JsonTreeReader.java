@@ -27,6 +27,7 @@ import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
@@ -273,8 +274,11 @@ public final class JsonTreeReader extends JsonReader {
     }
     long result;
     try {
-      result = primitive.getAsLong();
-    } catch (NumberFormatException e) {
+      result =
+          token == JsonToken.STRING
+              ? primitive.getAsLong()
+              : exactDecimal(primitive).longValueExact();
+    } catch (NumberFormatException | ArithmeticException e) {
       throw numberFormatException("Expected a long but was " + primitive.getAsString(), e);
     }
     popStack();
@@ -297,8 +301,11 @@ public final class JsonTreeReader extends JsonReader {
     }
     int result;
     try {
-      result = primitive.getAsInt();
-    } catch (NumberFormatException e) {
+      result =
+          token == JsonToken.STRING
+              ? primitive.getAsInt()
+              : exactDecimal(primitive).intValueExact();
+    } catch (NumberFormatException | ArithmeticException e) {
       throw numberFormatException("Expected an int but was " + primitive.getAsString(), e);
     }
     popStack();
@@ -306,6 +313,16 @@ public final class JsonTreeReader extends JsonReader {
       pathIndices[stackSize - 1]++;
     }
     return result;
+  }
+
+  private static BigDecimal exactDecimal(JsonPrimitive primitive) {
+    Number number = primitive.getAsNumber();
+    if (number instanceof Double || number instanceof Float) {
+      // The shortest decimal string can round-trip to the same float or double yet represent
+      // a different integer. Convert the binary value directly.
+      return new BigDecimal(number.doubleValue());
+    }
+    return primitive.getAsBigDecimal();
   }
 
   /**
@@ -449,7 +466,7 @@ public final class JsonTreeReader extends JsonReader {
   }
 
   /** Creates a {@link NumberFormatException} whose message includes the current path. */
-  private NumberFormatException numberFormatException(String message, NumberFormatException cause) {
+  private NumberFormatException numberFormatException(String message, Throwable cause) {
     NumberFormatException exception = new NumberFormatException(message + locationString());
     exception.initCause(cause);
     return exception;

@@ -22,12 +22,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.common.MoreAsserts;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
@@ -162,6 +164,64 @@ public class JsonTreeReaderTest {
     assertThat(reader.nextInt()).isEqualTo(123);
     assertThat(reader.nextName()).isEqualTo("l");
     assertThat(reader.nextLong()).isEqualTo(456L);
+  }
+
+  @Test
+  public void testNextIntPreservesIntegralFloat() throws IOException {
+    JsonTreeReader reader = new JsonTreeReader(new JsonPrimitive(0x1p30f));
+    assertThat(reader.nextInt()).isEqualTo(1 << 30);
+  }
+
+  @Test
+  public void testNextLongPreservesIntegralDouble() throws IOException {
+    JsonArray values = new JsonArray();
+    values.add(0x1p60);
+    values.add(-0x1p63);
+    values.add(0x1p63);
+    JsonTreeReader reader = new JsonTreeReader(values);
+    reader.beginArray();
+    assertThat(reader.nextLong()).isEqualTo(1L << 60);
+    assertThat(reader.nextLong()).isEqualTo(Long.MIN_VALUE);
+    NumberFormatException e = assertThrows(NumberFormatException.class, reader::nextLong);
+    assertThat(e).hasMessageThat().contains("path $[2]");
+    reader.skipValue();
+    reader.endArray();
+  }
+
+  @Test
+  public void testNextIntAndLongKeepIntegerStringParsing() throws IOException {
+    JsonTreeReader reader = new JsonTreeReader(new JsonPrimitive("1.0"));
+    assertThrows(NumberFormatException.class, reader::nextInt);
+    assertThrows(NumberFormatException.class, reader::nextLong);
+    assertThat(reader.nextString()).isEqualTo("1.0");
+  }
+
+  @Test
+  public void testNextIntAndLongRejectPrecisionLoss() throws IOException {
+    JsonArray values = new JsonArray();
+    values.add(1.5);
+    values.add(2147483648L);
+    values.add(new BigDecimal("9223372036854775808"));
+    JsonTreeReader reader = new JsonTreeReader(values);
+    reader.beginArray();
+    assertThrows(NumberFormatException.class, reader::nextInt);
+    reader.skipValue();
+    assertThrows(NumberFormatException.class, reader::nextInt);
+    reader.skipValue();
+    assertThrows(NumberFormatException.class, reader::nextLong);
+    reader.skipValue();
+    reader.endArray();
+
+    JsonArray validValues = new JsonArray();
+    validValues.add(Integer.MAX_VALUE);
+    validValues.add(Long.MAX_VALUE);
+    validValues.add(1e3);
+    reader = new JsonTreeReader(validValues);
+    reader.beginArray();
+    assertThat(reader.nextInt()).isEqualTo(Integer.MAX_VALUE);
+    assertThat(reader.nextLong()).isEqualTo(Long.MAX_VALUE);
+    assertThat(reader.nextInt()).isEqualTo(1000);
+    reader.endArray();
   }
 
   /**
