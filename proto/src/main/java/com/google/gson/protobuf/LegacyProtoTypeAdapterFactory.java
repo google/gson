@@ -572,8 +572,13 @@ public enum LegacyProtoTypeAdapterFactory implements TypeAdapterFactory {
       writeFieldName(out, "mapData");
       out.beginObject();
       for (Message entry : mapEntries) {
-        writeFieldName(out, entry.getField(keyFieldDescriptor).toString());
+        // The key is data and not a Java field name, so the FieldNamingPolicy does not apply to it.
+        out.name(entry.getField(keyFieldDescriptor).toString());
         Object entryValue = entry.getField(valueFieldDescriptor);
+        if (entryValue instanceof EnumValueDescriptor) {
+          // The generated code stores enum values as their numbers.
+          entryValue = ((EnumValueDescriptor) entryValue).getNumber();
+        }
         gson.toJson(entryValue, entryValue.getClass(), out);
       }
       out.endObject();

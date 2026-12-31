@@ -35,6 +35,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.protobuf.LegacyProtoTypeAdapterFactory;
 import com.google.gson.protobuf.TestAllTypes;
+import com.google.gson.protobuf.TestAllTypes.NestedEnum;
 import com.google.gson.protobuf.TestAllTypes.NestedMessage;
 import com.google.gson.protobuf.TestDuration;
 import com.google.gson.protobuf.TestMap;
@@ -371,21 +372,34 @@ public final class LegacyProtoTypeAdapterFactoryTest {
    * they both serialize maps in the same way.
    */
   @Test
-  public void serializeMap() {
+  public void serializeMap(
+      @TestParameter({
+            "IDENTITY",
+            "UPPER_CAMEL_CASE",
+            "UPPER_CASE_WITH_UNDERSCORES",
+            "LOWER_CASE_WITH_UNDERSCORES",
+            "LOWER_CASE_WITH_DASHES"
+          })
+          FieldNamingPolicy fieldNamingPolicy) {
     TestMap map =
         TestMap.newBuilder()
             .putInt32ToInt32Map(1, 2)
             .putInt32ToInt32Map(3, 4)
             .putStringToInt32Map("a", 1)
+            .putStringToInt32Map("userId", 2)
+            .putStringToInt32Map("user_name", 3)
             .putInt32ToMessageMap(1, NestedMessage.newBuilder().setValue(100).build())
+            .putInt32ToEnumMap(1, NestedEnum.BAR)
             .build();
-    JsonElement rtafJson = RTAF_GSON.toJsonTree(map);
+    Gson rtafGson = applyFieldNamingPolicy(RTAF_GSON, fieldNamingPolicy);
+    JsonElement rtafJson = rtafGson.toJsonTree(map);
     rewriteJsonElement(rtafJson);
-    JsonElement json = GSON_WITH_LEGACY_ADAPTER.toJsonTree(map);
+    JsonElement json =
+        applyFieldNamingPolicy(GSON_WITH_LEGACY_ADAPTER, fieldNamingPolicy).toJsonTree(map);
     rewriteJsonElement(json);
     assertThat(json).isEqualTo(rtafJson);
 
-    assertThrows(JsonParseException.class, () -> RTAF_GSON.fromJson(json, TestMap.class));
+    assertThrows(JsonParseException.class, () -> rtafGson.fromJson(json, TestMap.class));
   }
 
   private static final class StringAdapter extends TypeAdapter<String> {
