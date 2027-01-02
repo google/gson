@@ -19,6 +19,7 @@ import com.google.gson.internal.Streams;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
@@ -106,6 +107,11 @@ public final class JsonStreamParser implements Iterator<JsonElement> {
         return parser.peek() != JsonToken.END_DOCUMENT;
       } catch (MalformedJsonException e) {
         throw new JsonSyntaxException(e);
+      } catch (EOFException e) {
+        // peek() throws EOFException instead of returning END_DOCUMENT when the input ends where a
+        // value is expected: when the input is empty or only whitespace, or after next() failed
+        // because a value is incomplete. Either way, there is no next element.
+        return false;
       } catch (IOException e) {
         throw new JsonIOException(e);
       }

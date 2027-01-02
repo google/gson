@@ -18,7 +18,6 @@ package com.google.gson;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
-import java.io.EOFException;
 import java.util.NoSuchElementException;
 import org.junit.Before;
 import org.junit.Test;
@@ -79,12 +78,19 @@ public class JsonStreamParserTest {
   @Test
   public void testEmptyInput() {
     JsonStreamParser parser = new JsonStreamParser("");
-    JsonIOException e = assertThrows(JsonIOException.class, parser::next);
-    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThrows(NoSuchElementException.class, parser::next);
 
     parser = new JsonStreamParser("");
-    e = assertThrows(JsonIOException.class, parser::hasNext);
-    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    assertThat(parser.hasNext()).isFalse();
+    assertThat(parser.hasNext()).isFalse();
+    assertThrows(NoSuchElementException.class, parser::next);
+  }
+
+  @Test
+  public void testWhitespaceOnlyInput() {
+    JsonStreamParser parser = new JsonStreamParser(" \n\t\r ");
+    assertThat(parser.hasNext()).isFalse();
+    assertThrows(NoSuchElementException.class, parser::next);
   }
 
   @Test
@@ -92,6 +98,8 @@ public class JsonStreamParserTest {
     JsonStreamParser parser = new JsonStreamParser("[");
     assertThat(parser.hasNext()).isTrue();
     assertThrows(JsonSyntaxException.class, parser::next);
+    // The input has ended, so there is no next element
+    assertThat(parser.hasNext()).isFalse();
   }
 
   @Test
